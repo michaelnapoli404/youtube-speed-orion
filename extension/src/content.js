@@ -81,9 +81,9 @@
     const v = getVideo();
     return document.querySelector('#movie_player') || (v && v.closest('.html5-video-player')) || (v && v.parentElement);
   };
-  // While you drag, only the number moves; the video's speed is set once you pause or let go.
-  // Changing playbackRate on every mouse move makes YouTube stutter.
-  let holdUntil = 0, applyT = null;
+  // Changing playbackRate on every mouse move makes YouTube stutter, so drags are throttled (see setSpeed).
+  let holdUntil = 0, applyT = null, lastLiveApply = 0;
+  const LIVE_EVERY = 50;    // ms between speed changes while dragging
   function applySpeed(force) {
     if (!force && Date.now() < holdUntil) return;
     const v = getVideo();
@@ -100,9 +100,13 @@
     if (speed < 0.05) { if (v && !v.paused) { v.pause(); zeroPaused = true; } }
     else if (zeroPaused) { zeroPaused = false; if (v && v.paused) { const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); } }
     if (live) {
+      // While dragging: change the video's speed right away, then at most every 100 ms,
+      // plus once more right after the last move. Live, but not on every pixel (that stutters).
       holdUntil = Date.now() + 1000;
+      const now = Date.now();
+      if (now - lastLiveApply >= LIVE_EVERY) { lastLiveApply = now; applySpeed(true); }
       clearTimeout(applyT);
-      applyT = setTimeout(() => { holdUntil = 0; applySpeed(true); }, 150);
+      applyT = setTimeout(() => { holdUntil = 0; lastLiveApply = Date.now(); applySpeed(true); }, LIVE_EVERY);
     } else { holdUntil = 0; clearTimeout(applyT); applySpeed(true); }
     render(); rememberSpeed();
   }
