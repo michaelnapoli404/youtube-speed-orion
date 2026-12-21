@@ -1,0 +1,512 @@
+<title>Thumb-Friendly Speed Control</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap">
+<style>
+/* Layout: option picker on top; a large iPhone in movie mode beside a short explanation of the chosen option. */
+:root {
+  --bg: #eceff2; --surface: #ffffff; --fg: #15191e; --muted: #5a636e; --line: #d3d8de; --accent: #0a7a73; --accent-ink: #ffffff;
+  --bezel: #1c1f24; --bezel-edge: #3a3f46;
+  --f-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --f-body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --f-ext: -apple-system, "Helvetica Neue", "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #111417; --surface: #1a1e22; --fg: #e7eaee; --muted: #98a2ad; --line: #2b3137; --accent: #3cc7bb; --accent-ink: #052826; --bezel: #08090b; --bezel-edge: #2a2e34; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #111417; --surface: #1a1e22; --fg: #e7eaee; --muted: #98a2ad; --line: #2b3137; --accent: #3cc7bb; --accent-ink: #052826; --bezel: #08090b; --bezel-edge: #2a2e34; color-scheme: dark; }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--f-body); line-height: 1.5; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.wrap {
+  max-width: 1100px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 56px;
+  display: flex; flex-direction: column; gap: 22px;
+}
+header { display: flex; flex-direction: column; gap: 6px; max-width: 70ch; }
+.eyebrow { font: 600 12px/1 var(--f-display); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+h1 { font: 700 clamp(26px, 4vw, 36px)/1.15 var(--f-display); margin: 0; text-wrap: balance; }
+header p { margin: 0; color: var(--muted); font-size: 15px; }
+
+.opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 8px; }
+.opt { display: flex; align-items: center; gap: 10px; text-align: left; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); font-size: 14px; font-weight: 500; }
+.opt b { font: 700 13px/1 var(--f-display); width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; background: var(--bg); color: var(--muted); flex: none; }
+.opt[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.opt[aria-pressed="true"] b { background: var(--accent); color: var(--accent-ink); }
+
+.stage { display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start; }
+.phone-col { flex: none; width: var(--pw, 330px); max-width: 100%; }
+.phone { background: var(--bezel); border: 1px solid var(--bezel-edge); border-radius: 50px; padding: 12px; position: relative; }
+.phone.land { border-radius: 44px; }
+.fit { position: relative; width: 100%; overflow: hidden; border-radius: 38px; }
+.phone.land .fit { border-radius: 32px; }
+.fit > .inner { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; }
+.info { flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.info h2 { font: 700 22px/1.2 var(--f-display); margin: 0; }
+.info p { margin: 0; font-size: 15px; }
+.info ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 5px; font-size: 14.5px; }
+.info .muted { color: var(--muted); font-size: 13.5px; }
+.toggle { display: flex; align-items: center; gap: 10px; font-size: 14px; cursor: pointer; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); width: max-content; max-width: 100%; }
+.toggle input { width: 18px; height: 18px; accent-color: #34c759; margin: 0; }
+.swatch { width: 14px; height: 14px; border-radius: 50%; background: rgba(52,199,89,.6); flex: none; }
+
+/* ── Phone screen: always movie mode, so a fixed dark look ── */
+.scr { background: #000; color: #fff; font-family: var(--f-ext); }
+.status { position: absolute; left: 0; right: 0; top: 0; height: 47px; display: flex; align-items: center; justify-content: space-between; padding: 6px 30px 0 34px; font: 600 15px/1 var(--f-ext); }
+.island { position: absolute; left: 50%; top: 23px; width: 30%; height: 27px; transform: translateX(-50%); background: #000; border-radius: 14px; z-index: 60; border: 1px solid #111; }
+.phone.land .island, .scr.land .status { display: none; }
+.home-ind { position: absolute; left: 50%; bottom: 8px; width: 134px; height: 5px; margin-left: -67px; border-radius: 3px; background: rgba(255,255,255,.75); z-index: 55; }
+.video { position: absolute; background: #000; }
+.video canvas { width: 100%; height: 100%; display: block; }
+.zone { position: absolute; inset: 0; pointer-events: none; z-index: 50; display: none; }
+.zone.on { display: block; }
+.zone span { position: absolute; font: 600 12px/1 var(--f-ext); color: rgba(150,240,170,.95); letter-spacing: .04em; text-transform: uppercase; }
+.ctl { position: absolute; inset: 0; z-index: 10; }
+.abs { position: absolute; }
+.rd { font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: .3px; line-height: 1; user-select: none; -webkit-user-select: none; }
+.pb { border-radius: 50%; border: 0; background: rgba(255,255,255,.14); color: #fff; display: grid; place-items: center; line-height: 1; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+.pb:active, .bigbtn:active, .preset:active { background: rgba(255,255,255,.26); }
+.hint { font-size: 13px; color: rgba(255,255,255,.45); text-align: center; }
+.card { background: rgba(28,28,30,.94); border: 1px solid rgba(255,255,255,.07); }
+
+/* Sliders */
+.hs, .vs { position: relative; touch-action: none; cursor: pointer; }
+.hs { height: var(--h, 60px); --tw: 92px; --th: 50px; }
+.vs { width: var(--w, 66px); --tw: 80px; --th: 56px; }
+.s-track { position: absolute; border-radius: 999px; background: rgba(255,255,255,.14); pointer-events: none; }
+.hs .s-track { left: 0; right: 0; top: 50%; height: var(--trk, 28px); transform: translateY(-50%); }
+.vs .s-track { top: 0; bottom: 0; left: 50%; width: var(--trk, 30px); transform: translateX(-50%); }
+.s-one { position: absolute; background: rgba(255,255,255,.4); border-radius: 2px; pointer-events: none; }
+.hs .s-one { top: 50%; width: 3px; height: calc(var(--th) + 14px); transform: translate(-50%, -50%); }
+.vs .s-one { left: 50%; height: 3px; width: calc(var(--th) + 14px); transform: translate(-50%, -50%); }
+.s-thumb { position: absolute; border-radius: 999px; background: #e2e2e2; color: #111; box-shadow: 0 2px 10px rgba(0,0,0,.4); pointer-events: none; display: grid; place-items: center; font: 700 15px/1 var(--f-ext); font-variant-numeric: tabular-nums; }
+.hs .s-thumb { top: 50%; width: var(--tw); height: var(--th); transform: translate(-50%, -50%); }
+.vs .s-thumb { left: 50%; width: var(--th); height: var(--tw); transform: translate(-50%, -50%); font-size: 13px; }
+.hs.glass .s-track { background: rgba(0,0,0,.35); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.hs.glass .s-thumb { background: rgba(255,255,255,.9); }
+
+/* Option-specific bits */
+.dial { position: absolute; border-radius: 50%; background: rgba(255,255,255,.07); touch-action: none; cursor: grab; }
+.dial-face { position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  background: repeating-conic-gradient(from -1deg, rgba(255,255,255,.45) 0 2deg, transparent 2deg 15deg);
+  -webkit-mask: radial-gradient(circle, transparent 0 66%, #000 67% 92%, transparent 93%);
+          mask: radial-gradient(circle, transparent 0 66%, #000 67% 92%, transparent 93%); }
+.dial-dot { position: absolute; left: 50%; top: 6%; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: #e2e2e2; }
+.dial-rot { position: absolute; inset: 0; pointer-events: none; }
+.pad { position: absolute; border: 1.5px dashed rgba(255,255,255,.2); border-radius: 28px; touch-action: none; cursor: ew-resize; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; user-select: none; -webkit-user-select: none; }
+.pad-bar { position: absolute; left: 24px; right: 24px; top: 22px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.14); }
+.pad-bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: #e2e2e2; }
+.pad-bar b { position: absolute; top: -5px; width: 2px; height: 16px; background: rgba(255,255,255,.45); }
+.paused { font-size: 14px; font-weight: 600; color: rgba(255,255,255,.6); }
+.grip { width: 34px; height: 44px; display: grid; place-items: center; color: rgba(255,255,255,.5); font-size: 20px; letter-spacing: -2px; cursor: grab; touch-action: none; border-radius: 10px; }
+.grip:active { background: rgba(255,255,255,.08); cursor: grabbing; }
+.bigbtn { border: 0; border-radius: 26px; background: rgba(255,255,255,.14); color: #fff; font: 600 40px/1 var(--f-ext); display: grid; place-items: center; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.pill { border: 0; border-radius: 18px; background: rgba(255,255,255,.14); color: #fff; font: 600 14px/1 var(--f-ext); padding: 10px 14px; }
+.presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.preset { border: 0; height: 78px; border-radius: 20px; background: rgba(255,255,255,.12); color: #fff; font: 700 24px/1 var(--f-ext); touch-action: manipulation; }
+.preset.on { background: #e2e2e2; color: #111; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <span class="eyebrow">Thumb placement · 10 options</span>
+    <h1>Where should your thumb rest?</h1>
+    <p>Each option moves the speed control in iPhone movie mode to somewhere a thumb can stay for a whole video. Pick one and try it. Turn on the green thumb zone to see where a right thumb naturally rests while holding the phone in one hand.</p>
+  </header>
+
+  <div class="opts" id="opts" role="group" aria-label="Layout options"></div>
+
+  <section class="stage">
+    <div class="phone-col" id="phoneCol">
+      <div class="phone" id="phone">
+        <div class="island"></div>
+        <div class="fit" id="fit">
+          <div class="inner scr" id="scr">
+            <div class="status"><span>9:41</span><span>5G ▮</span></div>
+            <div class="video" id="video"><canvas id="cv" width="780" height="438"></canvas></div>
+            <div class="ctl" id="ctl"></div>
+            <div class="zone" id="zone"></div>
+            <div class="home-ind"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="info">
+      <h2 id="vName"></h2>
+      <p id="vDesc"></p>
+      <ul id="vHow"></ul>
+      <label class="toggle"><input type="checkbox" id="zoneToggle" checked><span class="swatch"></span>Show natural thumb zone</label>
+      <p class="muted">Settings use the hairline style you picked and open the same way as before. This page only changes where the speed control sits in iPhone movie mode; the Mac keeps the bar at the bottom. Any option can be flipped for the left hand.</p>
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  const DUR = 872;
+  const S = { max: 10, oneX: 0.2, snap: true };
+  let speed = 2, playing = true, t = 431;
+
+  const $ = id => document.getElementById(id);
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const fracToSpeed = f => f <= S.oneX ? f / S.oneX : 1 + (f - S.oneX) / (1 - S.oneX) * (S.max - 1);
+  const speedToFrac = s => s <= 1 ? s * S.oneX : S.oneX + (s - 1) / (S.max - 1) * (1 - S.oneX);
+  const snapF = f => (S.snap && Math.abs(f - S.oneX) < 0.04) ? S.oneX : f;
+  const fmt = s => s < 0.05 ? '0x' : s.toFixed(2).replace(/\.?0+$/, '') + 'x';
+
+  const scr = $('scr'), ctl = $('ctl'), video = $('video'), zone = $('zone');
+  let R;
+  function render() {
+    ctl.querySelectorAll('[data-speed]').forEach(el => { el.textContent = fmt(speed); });
+    ctl.querySelectorAll('[data-play]').forEach(el => { el.textContent = playing ? '⏸' : '▶'; });
+    ctl.querySelectorAll('[data-paused]').forEach(el => { el.hidden = playing; });
+    R.sliders.forEach(s => s.set(speedToFrac(speed)));
+    R.extra.forEach(fn => fn());
+  }
+  function setSpeed(s) { speed = clamp(Math.round(s * 20) / 20, 0, S.max); render(); }
+  function nudge(d) { setSpeed(Math.round((speed + d) * 4) / 4); }
+  function togglePlay() { playing = !playing; render(); }
+  function local(e) { const r = scr.getBoundingClientRect(), k = r.width / scr.offsetWidth; return [(e.clientX - r.left) / k, (e.clientY - r.top) / k]; }
+  function bindPlay(root) { root.querySelectorAll('[data-play]').forEach(b => b.addEventListener('click', togglePlay)); }
+
+  // Slider: horizontal or vertical, thumb shows the speed
+  function slider(el, vertical) {
+    el.classList.add(vertical ? 'vs' : 'hs');
+    el.innerHTML = '<div class="s-track"></div><div class="s-one"></div><div class="s-thumb" data-speed></div>';
+    el.setAttribute('role', 'slider'); el.setAttribute('aria-label', 'Playback speed'); el.tabIndex = 0;
+    const th = el.querySelector('.s-thumb'), one = el.querySelector('.s-one');
+    const pos = f => `calc(var(--tw) / 2 + (100% - var(--tw)) * ${f})`;
+    let drag = false;
+    const mv = e => {
+      const r = el.getBoundingClientRect(), tr = th.getBoundingClientRect();
+      const f = vertical ? 1 - (e.clientY - r.top - tr.height / 2) / (r.height - tr.height)
+                         : (e.clientX - r.left - tr.width / 2) / (r.width - tr.width);
+      setSpeed(fracToSpeed(snapF(clamp(f, 0, 1))));
+    };
+    el.addEventListener('pointerdown', e => { drag = true; el.setPointerCapture(e.pointerId); mv(e); e.preventDefault(); });
+    el.addEventListener('pointermove', e => { if (drag) mv(e); });
+    el.addEventListener('pointerup', () => { drag = false; });
+    el.addEventListener('pointercancel', () => { drag = false; });
+    el.addEventListener('keydown', e => {
+      if (['ArrowUp', 'ArrowRight'].includes(e.key)) { nudge(.25); e.preventDefault(); }
+      if (['ArrowDown', 'ArrowLeft'].includes(e.key)) { nudge(-.25); e.preventDefault(); }
+    });
+    R.sliders.push({ set(f) {
+      if (vertical) { th.style.top = pos(1 - f); one.style.top = pos(1 - S.oneX); }
+      else { th.style.left = pos(f); one.style.left = pos(S.oneX); }
+      el.setAttribute('aria-valuetext', fmt(speed));
+    } });
+  }
+
+  // Press and hold repeats
+  function holdRepeat(btn, fn) {
+    let t1, t2;
+    const stop = () => { clearTimeout(t1); clearInterval(t2); };
+    btn.addEventListener('pointerdown', e => { e.preventDefault(); fn(); stop(); t1 = setTimeout(() => { t2 = setInterval(fn, 110); }, 380); });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => btn.addEventListener(ev, stop));
+    btn.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { fn(); e.preventDefault(); } });
+  }
+
+  const ZONE_PORTRAIT = { bg: 'radial-gradient(ellipse 62% 25% at 64% 71%, rgba(52,199,89,.42), rgba(52,199,89,0) 72%)', label: [208, 600] };
+  const ZONE_LAND = { bg: 'radial-gradient(ellipse 16% 42% at 6% 58%, rgba(52,199,89,.42), rgba(52,199,89,0) 72%), radial-gradient(ellipse 16% 42% at 94% 58%, rgba(52,199,89,.42), rgba(52,199,89,0) 72%)', label: [360, 360] };
+
+  const V = [
+    {
+      name: 'Raised bar',
+      desc: 'Your bar, moved up to sit right under the video in the middle of the screen, where the thumb already is.',
+      how: ['Drag the slider. The handle shows the speed.', 'Tap ⏸ to pause.'],
+      video: [0, 150, 390, 219],
+      build(c) {
+        c.innerHTML = `<div class="abs card" style="left:8px;right:8px;top:384px;border-radius:24px;padding:16px 18px 18px;display:flex;flex-direction:column;gap:14px">
+            <div style="display:flex;align-items:center;justify-content:space-between"><span class="rd" style="font-size:40px" data-speed></span><button class="pb" data-play style="width:62px;height:62px;font-size:26px" aria-label="Play or pause"></button></div>
+            <div class="sl"></div>
+            <div style="display:flex;justify-content:space-between;font-size:12px;color:rgba(255,255,255,.4)"><span>0x</span><span>${S.max}x</span></div>
+          </div>`;
+        slider(c.querySelector('.sl'), false); bindPlay(c);
+      }
+    },
+    {
+      name: 'On the video',
+      desc: 'The video moves down to the middle of the screen and a see-through slider sits on its lower edge. Nothing else on screen.',
+      how: ['Drag along the bottom of the video.', 'Tap the center of the video to pause.'],
+      video: [0, 330, 390, 219],
+      build(c) {
+        c.innerHTML = `<span class="abs rd" style="left:14px;top:342px;font-size:20px;background:rgba(0,0,0,.45);padding:7px 10px;border-radius:12px" data-speed></span>
+          <button class="abs pb" data-play style="left:163px;top:380px;width:64px;height:64px;font-size:26px;background:rgba(0,0,0,.4)" aria-label="Play or pause"></button>
+          <div class="abs sl glass" style="left:12px;right:12px;top:470px;--h:66px"></div>`;
+        slider(c.querySelector('.sl'), false); bindPlay(c);
+      }
+    },
+    {
+      name: 'Side slider',
+      desc: 'A tall slider runs up the right edge. Your thumb rests on the edge of the phone and slides up to go faster, down to go slower.',
+      how: ['Slide up for faster, down for slower.', 'Tap the round button to pause.'],
+      video: [0, 110, 390, 219],
+      build(c) {
+        c.innerHTML = `<span class="abs rd" style="left:24px;top:372px;font-size:60px" data-speed></span>
+          <span class="abs hint" style="left:24px;top:446px;text-align:left">slide the right edge</span>
+          <span class="abs hint" style="right:90px;top:372px">${S.max}x</span>
+          <span class="abs hint" style="right:90px;top:752px">0x</span>
+          <div class="abs sl" style="right:14px;top:368px;height:404px"></div>
+          <button class="abs pb" data-play style="left:40px;top:640px;width:88px;height:88px;font-size:34px" aria-label="Play or pause"></button>`;
+        slider(c.querySelector('.sl'), true); bindPlay(c);
+      }
+    },
+    {
+      name: 'Thumb arc',
+      desc: 'The slider curves around the bottom-right corner, following the path your thumb sweeps when it pivots from its base.',
+      how: ['Sweep along the arc: left end is 0x, top end is the top speed.', 'Tap the button in the corner to pause.'],
+      video: [0, 110, 390, 219],
+      build(c) {
+        const cx = 390, cy = 812, r = 250;
+        const pt = f => { const a = (180 + 90 * f) * Math.PI / 180; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; };
+        const [ox, oy] = pt(S.oneX), [ix, iy] = [cx + (r - 34) * Math.cos((180 + 90 * S.oneX) * Math.PI / 180), cy + (r - 34) * Math.sin((180 + 90 * S.oneX) * Math.PI / 180)];
+        c.innerHTML = `<span class="abs rd" style="left:24px;top:372px;font-size:60px" data-speed></span>
+          <span class="abs hint" style="left:24px;top:446px;text-align:left">sweep the arc</span>
+          <svg class="abs" style="left:0;top:0" width="390" height="844" viewBox="0 0 390 844" aria-hidden="true">
+            <path d="M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx} ${cy - r}" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="36" stroke-linecap="round"/>
+            <line x1="${ix}" y1="${iy}" x2="${ox + (ox - ix) * .9}" y2="${oy + (oy - iy) * .9}" stroke="rgba(255,255,255,.45)" stroke-width="3"/>
+            <path class="hit" d="M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx} ${cy - r}" fill="none" stroke="transparent" stroke-width="100" style="pointer-events:stroke;cursor:pointer;touch-action:none"/>
+            <g class="knob" style="pointer-events:none"><circle r="31" fill="#e2e2e2"/><text text-anchor="middle" dy="5" font-size="14" font-weight="700" fill="#111" font-family="-apple-system, Helvetica Neue, Segoe UI, sans-serif"></text></g>
+          </svg>
+          <button class="abs pb" data-play style="left:262px;top:686px;width:84px;height:84px;font-size:32px" aria-label="Play or pause"></button>`;
+        const hit = c.querySelector('.hit'), knob = c.querySelector('.knob'), ktxt = knob.querySelector('text');
+        let drag = false;
+        const mv = e => {
+          const [x, y] = local(e);
+          let a = Math.atan2(y - cy, x - cx) * 180 / Math.PI; if (a < 0) a += 360;
+          if (a < 90) a = 360;       // past the top end
+          setSpeed(fracToSpeed(snapF(clamp((a - 180) / 90, 0, 1))));
+        };
+        hit.addEventListener('pointerdown', e => { drag = true; hit.setPointerCapture(e.pointerId); mv(e); e.preventDefault(); });
+        hit.addEventListener('pointermove', e => { if (drag) mv(e); });
+        hit.addEventListener('pointerup', () => { drag = false; });
+        hit.addEventListener('pointercancel', () => { drag = false; });
+        R.extra.push(() => { const [x, y] = pt(speedToFrac(speed)); knob.setAttribute('transform', `translate(${x} ${y})`); ktxt.textContent = fmt(speed); });
+        bindPlay(c);
+      }
+    },
+    {
+      name: 'Dial',
+      desc: 'A big wheel in the thumb zone. Circle your thumb around it like a volume knob. One full turn is 2×, so small changes are easy.',
+      how: ['Turn clockwise to speed up, counter-clockwise to slow down.', 'Tap the center to pause.'],
+      video: [0, 110, 390, 219],
+      build(c) {
+        c.innerHTML = `<span class="abs rd" style="left:0;right:0;top:362px;font-size:56px;text-align:center" data-speed></span>
+          <div class="dial" style="left:60px;top:450px;width:270px;height:270px">
+            <div class="dial-rot"><div class="dial-face"></div><div class="dial-dot"></div></div>
+            <button class="abs pb" data-play style="left:85px;top:85px;width:100px;height:100px;font-size:38px" aria-label="Play or pause"></button>
+          </div>
+          <span class="abs hint" style="left:0;right:0;top:740px">turn clockwise to speed up</span>`;
+        const dial = c.querySelector('.dial'), rot = c.querySelector('.dial-rot');
+        let angle = 0, drag = false, lastA = 0, raw = speed;
+        const ang = e => { const r = dial.getBoundingClientRect(); return Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) * 180 / Math.PI; };
+        dial.addEventListener('pointerdown', e => {
+          if (e.target.closest('[data-play]')) return;
+          drag = true; dial.setPointerCapture(e.pointerId); lastA = ang(e); raw = speed; e.preventDefault();
+        });
+        dial.addEventListener('pointermove', e => {
+          if (!drag) return;
+          const a = ang(e); let d = a - lastA; if (d > 180) d -= 360; if (d < -180) d += 360; lastA = a;
+          angle += d; raw = clamp(raw + d / 360 * 2, 0, S.max);
+          setSpeed(S.snap && Math.abs(raw - 1) < 0.08 ? 1 : raw);
+        });
+        dial.addEventListener('pointerup', () => { drag = false; });
+        dial.addEventListener('pointercancel', () => { drag = false; });
+        R.extra.push(() => { rot.style.transform = `rotate(${angle}deg)`; });
+        bindPlay(c);
+      }
+    },
+    {
+      name: 'Touch pad',
+      desc: 'Everything below the video is one big touch area. Rest your thumb anywhere and slide sideways, like a laptop trackpad. No small target to find.',
+      how: ['Slide left or right anywhere in the box.', 'Tap to pause. Double-tap for 1×.'],
+      video: [0, 110, 390, 219],
+      build(c) {
+        c.innerHTML = `<div class="pad" style="left:12px;right:12px;top:346px;bottom:34px">
+            <div class="pad-bar"><i></i><b></b></div>
+            <span class="rd" style="font-size:84px" data-speed></span>
+            <span class="paused" data-paused>Paused</span>
+            <span class="hint" style="position:absolute;left:20px;right:20px;bottom:22px">slide sideways anywhere · tap to pause · double-tap for 1×</span>
+          </div>`;
+        const pad = c.querySelector('.pad'), fill = c.querySelector('.pad-bar i'), tick = c.querySelector('.pad-bar b');
+        let down = null, moved = false, f0 = 0, tapTimer = null, lastTap = 0;
+        pad.addEventListener('pointerdown', e => { pad.setPointerCapture(e.pointerId); down = local(e); moved = false; f0 = speedToFrac(speed); e.preventDefault(); });
+        pad.addEventListener('pointermove', e => {
+          if (!down) return;
+          const [x] = local(e), dx = x - down[0];
+          if (Math.abs(dx) > 6) moved = true;
+          if (moved) setSpeed(fracToSpeed(snapF(clamp(f0 + dx / 340, 0, 1))));
+        });
+        pad.addEventListener('pointerup', () => {
+          if (down && !moved) {
+            const now = Date.now();
+            if (now - lastTap < 300) { clearTimeout(tapTimer); setSpeed(1); lastTap = 0; }
+            else { lastTap = now; tapTimer = setTimeout(togglePlay, 300); }
+          }
+          down = null;
+        });
+        pad.addEventListener('pointercancel', () => { down = null; });
+        R.extra.push(() => { fill.style.width = (speedToFrac(speed) * 100) + '%'; tick.style.left = (S.oneX * 100) + '%'; });
+      }
+    },
+    {
+      name: 'Floating control',
+      desc: 'A small control panel you drag to wherever your thumb is comfortable. It stays put after that.',
+      how: ['Drag the ⋮⋮ handle to move it.', 'Use its slider for speed and its button to pause.'],
+      video: [0, 110, 390, 219],
+      build(c) {
+        c.innerHTML = `<div class="abs card fl" style="left:18px;top:500px;width:354px;border-radius:24px;padding:10px 14px 14px;display:flex;flex-direction:column;gap:8px">
+            <div style="display:flex;align-items:center;gap:8px"><span class="grip" aria-label="Move">⋮⋮</span><span class="rd" style="font-size:32px;flex:1" data-speed></span><button class="pb" data-play style="width:54px;height:54px;font-size:22px" aria-label="Play or pause"></button></div>
+            <div class="sl"></div>
+          </div>
+          <span class="abs hint" style="left:0;right:0;top:770px">drag ⋮⋮ to move the panel</span>`;
+        const fl = c.querySelector('.fl'), grip = c.querySelector('.grip');
+        let off = null;
+        grip.addEventListener('pointerdown', e => { const [x, y] = local(e); off = [x - fl.offsetLeft, y - fl.offsetTop]; grip.setPointerCapture(e.pointerId); e.preventDefault(); });
+        grip.addEventListener('pointermove', e => {
+          if (!off) return;
+          const [x, y] = local(e);
+          fl.style.left = clamp(x - off[0], 0, 390 - fl.offsetWidth) + 'px';
+          fl.style.top = clamp(y - off[1], 50, 820 - fl.offsetHeight) + 'px';
+        });
+        grip.addEventListener('pointerup', () => { off = null; });
+        grip.addEventListener('pointercancel', () => { off = null; });
+        slider(c.querySelector('.sl'), false); bindPlay(c);
+      }
+    },
+    {
+      name: 'Big buttons',
+      desc: 'No slider at all. Two large + and − buttons stacked where the thumb rests. Tap for small changes, hold to keep going.',
+      how: ['Tap + or − for 0.25× steps. Hold to keep changing.', 'Tap 1× to reset, ⏸ to pause.'],
+      video: [0, 110, 390, 219],
+      build(c) {
+        c.innerHTML = `<span class="abs rd" style="left:28px;top:374px;font-size:64px" data-speed></span>
+          <button class="abs pill" data-one style="left:30px;top:466px">Back to 1×</button>
+          <button class="abs pb" data-play style="left:40px;top:610px;width:96px;height:96px;font-size:36px" aria-label="Play or pause"></button>
+          <button class="abs bigbtn" data-up style="right:22px;top:420px;width:130px;height:130px" aria-label="Faster">+</button>
+          <button class="abs bigbtn" data-down style="right:22px;top:576px;width:130px;height:130px" aria-label="Slower">−</button>
+          <span class="abs hint" style="right:22px;top:716px;width:130px">hold to keep going</span>`;
+        holdRepeat(c.querySelector('[data-up]'), () => nudge(.25));
+        holdRepeat(c.querySelector('[data-down]'), () => nudge(-.25));
+        c.querySelector('[data-one]').addEventListener('click', () => setSpeed(1));
+        bindPlay(c);
+      }
+    },
+    {
+      name: 'Sideways',
+      desc: 'Turn the phone on its side and hold it with both hands. The video fills the middle, the speed slider runs up the right edge under your right thumb, and pause sits under your left.',
+      how: ['Right thumb: slide up for faster, down for slower.', 'Left thumb: tap to pause, or go back to 1×.'],
+      land: true,
+      video: [128, 30, 588, 331],
+      build(c) {
+        c.innerHTML = `<span class="abs rd" style="left:0;width:128px;top:40px;font-size:32px;text-align:center" data-speed></span>
+          <button class="abs pb" data-play style="left:26px;top:150px;width:76px;height:76px;font-size:30px" aria-label="Play or pause"></button>
+          <button class="abs pill" data-one style="left:24px;top:270px;width:80px;padding:10px 0">1×</button>
+          <div class="abs sl" style="right:30px;top:26px;height:338px"></div>`;
+        slider(c.querySelector('.sl'), true);
+        c.querySelector('[data-one]').addEventListener('click', () => setSpeed(1));
+        bindPlay(c);
+      }
+    },
+    {
+      name: 'Speed buttons',
+      desc: 'A grid of big preset speeds in the thumb zone, plus small steps for fine-tuning. One tap jumps straight to the speed you want.',
+      how: ['Tap a speed to jump to it.', 'Use −0.25 and +0.25 for in-between speeds.'],
+      video: [0, 110, 390, 219],
+      build(c) {
+        const ps = [1, 1.5, 2, 2.5, 3, 4].filter(p => p <= S.max);
+        c.innerHTML = `<span class="abs rd" style="left:0;right:0;top:360px;font-size:56px;text-align:center" data-speed></span>
+          <div class="abs presets" style="left:16px;right:16px;top:440px">${ps.map(p => `<button class="preset" data-p="${p}">${fmt(p)}</button>`).join('')}</div>
+          <div class="abs" style="left:16px;right:16px;top:640px;display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:center">
+            <button class="bigbtn" data-down style="height:72px;font-size:20px">−0.25</button>
+            <button class="pb" data-play style="width:88px;height:88px;font-size:34px" aria-label="Play or pause"></button>
+            <button class="bigbtn" data-up style="height:72px;font-size:20px">+0.25</button>
+          </div>`;
+        c.querySelectorAll('[data-p]').forEach(b => b.addEventListener('click', () => setSpeed(+b.dataset.p)));
+        holdRepeat(c.querySelector('[data-up]'), () => nudge(.25));
+        holdRepeat(c.querySelector('[data-down]'), () => nudge(-.25));
+        R.extra.push(() => c.querySelectorAll('[data-p]').forEach(b => b.classList.toggle('on', +b.dataset.p === speed)));
+        bindPlay(c);
+      }
+    },
+  ];
+
+  // ── Fit the phone ──
+  const fit = $('fit'), phone = $('phone'), phoneCol = $('phoneCol');
+  let W = 390, H = 844;
+  function doFit() { scr.style.transform = `scale(${fit.clientWidth / W})`; }
+  new ResizeObserver(doFit).observe(fit);
+
+  // ── Choose an option ──
+  const optsEl = $('opts');
+  optsEl.innerHTML = V.map((v, i) => `<button class="opt" data-i="${i}"><b>${i + 1}</b>${v.name}</button>`).join('');
+  let cur = 0;
+  try { cur = clamp(+localStorage.getItem('thumb-layout') || 0, 0, 9); } catch (e) {}
+  function choose(i) {
+    cur = i;
+    try { localStorage.setItem('thumb-layout', i); } catch (e) {}
+    const v = V[i];
+    optsEl.querySelectorAll('.opt').forEach(b => b.setAttribute('aria-pressed', +b.dataset.i === i));
+    $('vName').textContent = `${i + 1}. ${v.name}`;
+    $('vDesc').textContent = v.desc;
+    $('vHow').innerHTML = v.how.map(h => `<li>${h}</li>`).join('');
+    const land = !!v.land;
+    [W, H] = land ? [844, 390] : [390, 844];
+    phone.classList.toggle('land', land); scr.classList.toggle('land', land);
+    phoneCol.style.setProperty('--pw', land ? '680px' : '330px');
+    fit.style.aspectRatio = `${W} / ${H}`;
+    scr.style.width = W + 'px'; scr.style.height = H + 'px';
+    const [x, y, w, h] = v.video;
+    Object.assign(video.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
+    const z = land ? ZONE_LAND : ZONE_PORTRAIT;
+    zone.style.background = z.bg;
+    zone.innerHTML = land ? '' : `<span style="left:${z.label[0]}px;top:${z.label[1]}px">thumb zone</span>`;
+    R = { sliders: [], extra: [] };
+    ctl.innerHTML = '';
+    v.build(ctl);
+    render(); doFit();
+  }
+  optsEl.addEventListener('click', e => { const b = e.target.closest('.opt'); if (b) choose(+b.dataset.i); });
+  const zt = $('zoneToggle');
+  zt.addEventListener('change', () => zone.classList.toggle('on', zt.checked));
+  zone.classList.toggle('on', zt.checked);
+  choose(cur);
+
+  // ── Fake video ──
+  const cv = $('cv'), ctx = cv.getContext('2d');
+  function drawScene(W, H, t) {
+    const u = W / 640;
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#22405f'); g.addColorStop(.58, '#e59f68'); g.addColorStop(1, '#f2c88c');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = 'rgba(255,234,186,.92)'; ctx.beginPath(); ctx.arc(W * .72, H * .47, H * .085, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.35)';
+    for (let i = 0; i < 4; i++) { const x = ((i * 190 - t * 6) % 760 + 760) % 760 - 60; ctx.beginPath(); ctx.ellipse(x * u, (60 + i * 22) * u, 44 * u, 9 * u, 0, 0, Math.PI * 2); ctx.fill(); }
+    for (const [base, col, spd, freq, amp] of [[.60, '#86607a', 10, .018, .07], [.71, '#55415f', 28, .012, .08], [.82, '#2c2639', 70, .008, .06]]) {
+      ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(0, H);
+      for (let i = 0; i <= 80; i++) { const X = i / 80 * 640 + t * spd; ctx.lineTo(i / 80 * W, H * base - (Math.sin(X * freq) * .6 + Math.sin(X * freq * 2.3 + 1) * .4) * H * amp); }
+      ctx.lineTo(W, H); ctx.fill();
+    }
+    ctx.fillStyle = '#1b1924'; ctx.fillRect(0, H * .88, W, H * .12);
+    ctx.fillStyle = '#f2c88c';
+    const off = ((t * 140) % 104) * u;
+    for (let x = -off; x < W; x += 104 * u) ctx.fillRect(x, H * .935, 52 * u, H * .012);
+  }
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let last = performance.now();
+  (function loop(now) {
+    const dt = Math.min(.1, (now - last) / 1000); last = now;
+    if (playing && !still) t = (t + dt * speed) % DUR;
+    drawScene(cv.width, cv.height, t);
+    requestAnimationFrame(loop);
+  })(last);
+})();
+</script>

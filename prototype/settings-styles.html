@@ -1,0 +1,772 @@
+<title>Speed Settings Styles</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap">
+<style>
+/* Layout: option picker on top, laptop + phone below, both running the same settings layout. */
+:root {
+  --bg: #eceff2; --surface: #ffffff; --fg: #15191e; --muted: #5a636e; --line: #d3d8de; --accent: #0a7a73; --accent-ink: #ffffff;
+  --bezel: #1c1f24; --bezel-edge: #3a3f46; --base: #c9ced5; --base-edge: #aab1ba;
+  --site-bg: #ffffff; --site-fg: #0f0f0f; --site-dim: #606060; --site-card: #f0f0f0; --site-line: #e2e2e2;
+  --spd-fg: #111111; --spd-fg-dim: rgba(0,0,0,0.38); --spd-bg: rgba(235,235,235,0.95); --spd-border: rgba(0,0,0,0.07);
+  --spd-track: rgba(0,0,0,0.10); --spd-midmark: rgba(0,0,0,0.18); --spd-play-bg: rgba(0,0,0,0.09); --spd-thumb: #ffffff;
+  --spd-input-bg: rgba(255,255,255,0.7); --spd-input-bd: rgba(0,0,0,0.15); --spd-toggle-bg: rgba(120,120,120,0.3); --spd-divider: rgba(0,0,0,0.10);
+  --sp-card: #ffffff; --sp-page: #f2f2f7; --ios-blue: #0a84ff;
+  --f-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --f-body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --f-ext: -apple-system, "Helvetica Neue", "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111417; --surface: #1a1e22; --fg: #e7eaee; --muted: #98a2ad; --line: #2b3137; --accent: #3cc7bb; --accent-ink: #052826;
+    --bezel: #08090b; --bezel-edge: #2a2e34; --base: #2c3137; --base-edge: #3b4249;
+    --site-bg: #0f0f0f; --site-fg: #f1f1f1; --site-dim: #aaaaaa; --site-card: #272727; --site-line: #333333;
+    --spd-fg: #ffffff; --spd-fg-dim: rgba(255,255,255,0.38); --spd-bg: rgba(18,18,18,0.93); --spd-border: rgba(255,255,255,0.06);
+    --spd-track: rgba(255,255,255,0.14); --spd-midmark: rgba(255,255,255,0.22); --spd-play-bg: rgba(255,255,255,0.12); --spd-thumb: #e2e2e2;
+    --spd-input-bg: rgba(255,255,255,0.08); --spd-input-bd: rgba(255,255,255,0.12); --spd-toggle-bg: rgba(120,120,120,0.4); --spd-divider: rgba(255,255,255,0.08);
+    --sp-card: #2c2c2e; --sp-page: #1c1c1e;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111417; --surface: #1a1e22; --fg: #e7eaee; --muted: #98a2ad; --line: #2b3137; --accent: #3cc7bb; --accent-ink: #052826;
+  --bezel: #08090b; --bezel-edge: #2a2e34; --base: #2c3137; --base-edge: #3b4249;
+  --site-bg: #0f0f0f; --site-fg: #f1f1f1; --site-dim: #aaaaaa; --site-card: #272727; --site-line: #333333;
+  --spd-fg: #ffffff; --spd-fg-dim: rgba(255,255,255,0.38); --spd-bg: rgba(18,18,18,0.93); --spd-border: rgba(255,255,255,0.06);
+  --spd-track: rgba(255,255,255,0.14); --spd-midmark: rgba(255,255,255,0.22); --spd-play-bg: rgba(255,255,255,0.12); --spd-thumb: #e2e2e2;
+  --spd-input-bg: rgba(255,255,255,0.08); --spd-input-bd: rgba(255,255,255,0.12); --spd-toggle-bg: rgba(120,120,120,0.4); --spd-divider: rgba(255,255,255,0.08);
+  --sp-card: #2c2c2e; --sp-page: #1c1c1e;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--f-body); line-height: 1.5; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.wrap {
+  max-width: 1240px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 56px;
+  display: flex; flex-direction: column; gap: 24px;
+}
+header { display: flex; flex-direction: column; gap: 6px; max-width: 70ch; }
+.eyebrow { font: 600 12px/1 var(--f-display); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+h1 { font: 700 clamp(26px, 4vw, 36px)/1.15 var(--f-display); margin: 0; text-wrap: balance; }
+header p { margin: 0; color: var(--muted); font-size: 15px; }
+
+/* ── Option picker ── */
+.picker { display: flex; flex-direction: column; gap: 12px; }
+.opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.opt {
+  display: flex; align-items: center; gap: 10px; text-align: left;
+  padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface);
+  font-size: 14px; font-weight: 500;
+}
+.opt b { font: 700 13px/1 var(--f-display); width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; background: var(--bg); color: var(--muted); flex: none; font-variant-numeric: tabular-nums; }
+.opt[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.opt[aria-pressed="true"] b { background: var(--accent); color: var(--accent-ink); }
+.opt-desc { margin: 0; font-size: 15px; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
+.opt-desc strong { font: 600 16px/1.3 var(--f-display); }
+.opt-desc span { color: var(--muted); }
+.reopen { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 4px 10px; font-size: 13px; font-weight: 500; }
+
+/* ── Devices ── */
+.stage { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 40px; align-items: end; }
+@media (max-width: 900px) {
+  .stage { grid-template-columns: minmax(0, 1fr); }
+  .phone-dev { justify-self: center; width: min(290px, 100%); }
+}
+.device { margin: 0; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.dev-name { font: 600 15px/1.3 var(--f-display); }
+.laptop { background: var(--bezel); border: 1px solid var(--bezel-edge); border-radius: 16px 16px 4px 4px; padding: 14px 14px 18px; }
+.laptop-base { height: 14px; margin: 0 -4%; background: linear-gradient(var(--base), var(--base-edge)); border-radius: 0 0 14px 14px; position: relative; }
+.laptop-base::after { content: ""; position: absolute; left: 50%; top: 0; width: 16%; height: 5px; transform: translateX(-50%); background: var(--base-edge); border-radius: 0 0 6px 6px; }
+.phone { background: var(--bezel); border: 1px solid var(--bezel-edge); border-radius: 46px; padding: 11px; position: relative; }
+.phone .fit { border-radius: 36px; }
+.island { position: absolute; left: 50%; top: 21px; width: 30%; height: 26px; transform: translateX(-50%); background: #000; border-radius: 14px; z-index: 5; }
+.fit { position: relative; width: 100%; overflow: hidden; }
+.fit > .inner { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; }
+
+/* ── Fake page ── */
+.site { background: var(--site-bg); color: var(--site-fg); font-family: var(--f-body); }
+.ph { background: var(--site-card); border-radius: 6px; }
+.browser-bar { height: 40px; display: flex; align-items: center; gap: 12px; padding: 0 12px; background: var(--site-card); border-bottom: 1px solid var(--site-line); }
+.lights { display: flex; gap: 7px; }
+.lights i { width: 11px; height: 11px; border-radius: 50%; display: block; }
+.lights i:nth-child(1) { background: #ef6b5e; } .lights i:nth-child(2) { background: #f4bf4f; } .lights i:nth-child(3) { background: #61c454; }
+.url { flex: 1; max-width: 560px; margin: 0 auto; height: 26px; border-radius: 7px; background: var(--site-bg); color: var(--site-dim); font-size: 12.5px; display: flex; align-items: center; justify-content: center; }
+.masthead { height: 56px; display: flex; align-items: center; gap: 16px; padding: 0 24px; }
+.logo-ph { width: 96px; height: 22px; }
+.search-ph { flex: 0 1 520px; margin: 0 auto; height: 38px; border-radius: 19px; border: 1px solid var(--site-line); color: var(--site-dim); font-size: 14px; display: flex; align-items: center; padding: 0 18px; }
+.avatar-ph { width: 32px; height: 32px; border-radius: 50%; }
+.watch { margin: 8px auto 0; }
+.player { position: relative; background: #000; border-radius: 12px; overflow: hidden; }
+.player canvas { width: 100%; height: 100%; display: block; object-fit: contain; background: #000; }
+.player.fs { position: absolute; inset: 0; width: auto !important; height: auto !important; border-radius: 0; z-index: 20; }
+.yt-prog { position: absolute; left: 12px; right: 12px; bottom: 10px; height: 4px; border-radius: 2px; background: rgba(255,255,255,.28); overflow: hidden; }
+.yt-prog div { height: 100%; width: 0; background: #ff3d3d; }
+.vtitle { margin: 14px 0 4px; font: 600 20px/1.3 var(--f-body); }
+.vmeta { color: var(--site-dim); font-size: 14px; }
+.desc { margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: var(--site-card); }
+
+/* Screen sizes. --u scales the big touch controls (play, slider); --t scales text and settings. */
+#dScreen { width: 1280px; height: 800px; --u: .42; --t: 1; --lbl: 1; --page-top: 40px; --pad-top: 0px; }
+#dScreen .watch { width: 820px; }
+#dScreen .player { width: 820px; height: 461px; }
+#pScreen { width: 980px; height: 2121px; --u: 1; --t: 2.2; --lbl: 1.6; --page-top: 0px; --pad-top: 125px; }
+#pScreen .status { height: 125px; display: flex; align-items: center; justify-content: space-between; padding: 22px 80px 0 90px; font: 600 38px/1 var(--f-body); }
+#pScreen .watch { width: 940px; }
+#pScreen .player { width: 940px; height: 529px; }
+#pScreen .vtitle { font-size: 30px; } #pScreen .vmeta { font-size: 22px; } #pScreen .desc { font-size: 22px; }
+#pScreen .spd { padding-bottom: 60px; }
+.home-ind { position: absolute; left: 50%; bottom: 20px; width: 340px; height: 13px; margin-left: -170px; border-radius: 7px; background: var(--spd-fg); opacity: .8; z-index: 40; }
+.native-fs { position: absolute; inset: 0; background: #000; z-index: 30; display: flex; flex-direction: column; justify-content: center; gap: 60px; color: #fff; }
+.native-fs canvas { width: 100%; aspect-ratio: 16 / 9; display: block; }
+.native-fs .done { position: absolute; top: 150px; left: 60px; border: 0; border-radius: 40px; background: rgba(255,255,255,.18); color: #fff; font: 600 36px/1 var(--f-body); padding: 22px 40px; }
+.native-fs p { margin: 0 70px; font-size: 32px; line-height: 1.45; opacity: .8; text-align: center; }
+
+/* ── The speed bar ── */
+.spd {
+  --thumbw: calc(216px * var(--u));
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 10;
+  display: flex; flex-direction: column; align-items: center;
+  gap: calc(6px * var(--t));
+  padding: calc(10px * var(--t)) calc(20px * var(--t)) calc(14px * var(--t));
+  touch-action: none;
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  background: var(--spd-bg); border-top: 1px solid var(--spd-border); color: var(--spd-fg);
+  font-family: var(--f-ext);
+}
+.spd-top { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: calc(10px * var(--t)); }
+.spd-right { display: flex; align-items: center; gap: calc(8px * var(--t)); }
+.spd-label { font-size: calc(48px * var(--lbl)); font-weight: 700; letter-spacing: .3px; line-height: 1.2; user-select: none; -webkit-user-select: none; cursor: default; touch-action: none; }
+.spd-set-btn, .sp-snapchip { background: var(--spd-play-bg); border: none; border-radius: calc(16px * var(--t)); font-size: calc(15px * var(--t)); font-weight: 600; color: var(--spd-fg); padding: calc(7px * var(--t)) calc(14px * var(--t)); }
+.sp-snapchip.on { background: var(--ios-blue); color: #fff; }
+.spd-hold-hint { font-size: calc(12px * var(--t)); color: var(--spd-fg-dim); }
+.spd-play-row { width: 100%; display: flex; align-items: center; }
+.spd-play-left { flex: 1; }
+.spd-play-right { flex: 1; display: flex; justify-content: flex-end; }
+.spd-round { border-radius: 50%; border: none; display: flex; align-items: center; justify-content: center; background: var(--spd-play-bg); color: var(--spd-fg); user-select: none; -webkit-user-select: none; line-height: 1; font-family: var(--f-ext); }
+.spd-play { width: calc(243px * var(--u)); height: calc(243px * var(--u)); font-size: calc(99px * var(--u)); }
+.spd-fs { width: calc(162px * var(--u)); height: calc(162px * var(--u)); font-size: calc(60px * var(--u)); }
+.spd-track-wrap { position: relative; width: 100%; display: flex; align-items: center; }
+.spd-midmark { position: absolute; top: 50%; transform: translate(-50%, -50%); width: calc(3px * var(--u)); height: calc(78px * var(--u)); border-radius: 2px; background: var(--spd-midmark); pointer-events: none; z-index: 3; }
+.spd-slider {
+  -webkit-appearance: none; appearance: none; margin: 0;
+  width: 100%; height: calc(72px * var(--u)); border-radius: calc(36px * var(--u));
+  outline: none; cursor: pointer; position: relative; z-index: 2; background: var(--spd-track);
+}
+.spd-slider::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: var(--thumbw); height: calc(120px * var(--u)); border-radius: calc(60px * var(--u)); background: var(--spd-thumb); box-shadow: 0 2px 10px rgba(0,0,0,0.28); cursor: pointer; }
+.spd-slider::-moz-range-thumb { width: var(--thumbw); height: calc(120px * var(--u)); border-radius: calc(60px * var(--u)); border: 0; background: var(--spd-thumb); box-shadow: 0 2px 10px rgba(0,0,0,0.28); cursor: pointer; }
+.spd-slider::-moz-range-track { background: transparent; }
+.spd-slider:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.spd-ends { width: 100%; position: relative; height: calc(16px * var(--t)); font-size: calc(10px * var(--t)); line-height: calc(16px * var(--t)); color: var(--spd-fg-dim); user-select: none; -webkit-user-select: none; }
+.spd-ends > span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+.spd-zero-lbl { left: calc(var(--thumbw) / 2); }
+.spd-max-lbl { left: calc(100% - var(--thumbw) / 2); }
+.spd-onex-lbl { color: var(--spd-fg); font-weight: 600; }
+
+/* ── Settings panel (shared contents) ── */
+.sp-panel { display: none; flex-direction: column; gap: calc(10px * var(--t)); color: var(--spd-fg); font-family: var(--f-ext); font-size: calc(13px * var(--t)); }
+.sp-open .sp-panel { display: flex; }
+.sp-head { display: flex; justify-content: space-between; align-items: center; gap: calc(10px * var(--t)); }
+.sp-title { font-weight: 700; font-size: calc(15px * var(--t)); }
+.sp-done { background: none; border: none; color: var(--ios-blue); font-weight: 600; font-size: calc(14px * var(--t)); padding: 0; }
+.sp-body { display: flex; flex-direction: column; gap: calc(10px * var(--t)); }
+.sp-row { display: flex; align-items: center; justify-content: space-between; gap: calc(12px * var(--t)); }
+.sp-row input[type=number] { width: calc(64px * var(--t)); padding: calc(5px * var(--t)) calc(8px * var(--t)); border-radius: calc(8px * var(--t)); border: 1px solid var(--spd-input-bd); background: var(--spd-input-bg); color: var(--spd-fg); font: 600 calc(14px * var(--t)) var(--f-ext); text-align: right; }
+.sp-onex-wrap { display: flex; align-items: center; gap: calc(8px * var(--t)); }
+.sp-onex { width: calc(110px * var(--t)); accent-color: var(--ios-blue); margin: 0; }
+.sp-onex-pct { font-weight: 600; min-width: calc(36px * var(--t)); text-align: right; }
+.sp-toggle { position: relative; width: calc(44px * var(--t)); height: calc(26px * var(--t)); flex-shrink: 0; cursor: pointer; }
+.sp-toggle input { opacity: 0; width: 0; height: 0; position: absolute; }
+.sp-toggle-track { position: absolute; inset: 0; border-radius: calc(13px * var(--t)); background: var(--spd-toggle-bg); transition: background .2s; }
+.sp-toggle input:checked + .sp-toggle-track { background: #34c759; }
+.sp-toggle-thumb { position: absolute; top: calc(3px * var(--t)); left: calc(3px * var(--t)); width: calc(20px * var(--t)); height: calc(20px * var(--t)); border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: left .2s; pointer-events: none; }
+.sp-toggle input:checked ~ .sp-toggle-thumb { left: calc(21px * var(--t)); }
+.sp-toggle input:focus-visible + .sp-toggle-track { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.sp-layer { position: absolute; left: 0; right: 0; bottom: 0; top: var(--page-top); z-index: 15; pointer-events: none; }
+.sp-layer .sp-panel { pointer-events: auto; }
+.sp-backdrop { position: absolute; inset: 0; background: rgba(0,0,0,.42); display: none; pointer-events: auto; animation: sp-fade .2s; }
+
+.sp-snapchip, .sp-maxstep, .spd-hold-hint { display: none; }
+
+@keyframes sp-fade { from { opacity: 0; } }
+@keyframes sp-up { from { opacity: 0; transform: translateY(12%); } }
+@keyframes sp-pop { from { opacity: 0; transform: translateY(8px) scale(.96); } }
+@keyframes sp-left { from { transform: translateX(100%); } }
+@keyframes sp-modal { from { opacity: 0; transform: translate(-50%, -46%) scale(.96); } }
+@keyframes sp-full { from { transform: translateY(100%); } }
+@media (prefers-reduced-motion: reduce) { .sp-panel, .sp-backdrop { animation: none !important; } }
+
+/* Shared card look for floating panels */
+[data-v="3"] .sp-panel, [data-v="8"] .sp-panel, [data-v="6"] .sp-panel {
+  background: var(--sp-card); border-radius: calc(14px * var(--t)); padding: calc(14px * var(--t)) calc(16px * var(--t));
+  box-shadow: 0 10px 34px rgba(0,0,0,.28); border: 1px solid var(--spd-border);
+}
+[data-v="1"] .sp-done, [data-v="2"] .sp-done, [data-v="3"] .sp-done, [data-v="4"] .sp-done { display: none; }
+[data-v="1"] .sp-head, [data-v="4"] .sp-head { display: none; }
+
+/* 1 · Inline: grows the bar under the slider (your current version) */
+[data-v="1"] .sp-panel { width: 100%; padding-top: calc(10px * var(--t)); border-top: 1px solid var(--spd-divider); }
+
+/* 2 · Sheet: slides up off the top edge of the bar */
+[data-v="2"] .sp-panel {
+  position: absolute; left: 0; right: 0; bottom: 100%;
+  background: var(--spd-bg); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  border-radius: calc(18px * var(--t)) calc(18px * var(--t)) 0 0; border: 1px solid var(--spd-border); border-bottom: 1px solid var(--spd-divider);
+  padding: calc(14px * var(--t)) calc(20px * var(--t)); box-shadow: 0 -8px 24px rgba(0,0,0,.12);
+  animation: sp-up .22s ease-out;
+}
+
+/* 3 · Popover from the Settings button */
+[data-v="3"] .sp-panel { position: absolute; right: calc(16px * var(--t)); bottom: calc(100% - 4px * var(--t)); width: calc(300px * var(--t)); animation: sp-pop .16s ease-out; transform-origin: bottom right; }
+[data-v="3"] .sp-panel::after, [data-v="8"] .sp-panel::after {
+  content: ""; position: absolute; bottom: calc(-7px * var(--t)); right: calc(36px * var(--t)); width: calc(14px * var(--t)); height: calc(14px * var(--t));
+  background: var(--sp-card); transform: rotate(45deg); border-right: 1px solid var(--spd-border); border-bottom: 1px solid var(--spd-border);
+}
+[data-v="3"] .spd, [data-v="8"] .spd { overflow: visible; }
+
+/* 4 · Swap: the bar turns into settings, same height */
+[data-v="4"].sp-open .spd-play-row, [data-v="4"].sp-open .spd-track-wrap, [data-v="4"].sp-open .spd-ends { display: none; }
+[data-v="4"] .sp-panel { width: 100%; flex: 1; justify-content: center; font-size: calc(16px * var(--t)); animation: sp-fade .18s; }
+[data-v="4"] .sp-body { gap: calc(16px * var(--t)); }
+
+/* 5 · Drawer from the right */
+[data-v="5"].sp-open .sp-backdrop, [data-v="6"].sp-open .sp-backdrop { display: block; }
+[data-v="5"] .sp-panel {
+  position: absolute; top: 0; right: 0; bottom: 0; width: calc(320px * var(--t));
+  background: var(--sp-page); padding: calc(var(--pad-top) + 18px * var(--t)) calc(18px * var(--t)) calc(18px * var(--t));
+  box-shadow: -10px 0 30px rgba(0,0,0,.2); animation: sp-left .24s ease-out; gap: calc(18px * var(--t));
+}
+[data-v="5"] .sp-body, [data-v="9"] .sp-body { background: var(--sp-card); border-radius: calc(12px * var(--t)); padding: 0 calc(14px * var(--t)); gap: 0; }
+[data-v="5"] .sp-row, [data-v="9"] .sp-row { padding: calc(12px * var(--t)) 0; border-bottom: 1px solid var(--spd-divider); }
+[data-v="5"] .sp-row:last-child, [data-v="9"] .sp-row:last-child { border-bottom: 0; }
+
+/* 6 · Centered card over a dimmed page */
+[data-v="6"] .sp-panel { position: absolute; left: 50%; top: 50%; width: calc(340px * var(--t)); transform: translate(-50%, -50%); animation: sp-modal .2s ease-out; padding: calc(18px * var(--t)); gap: calc(14px * var(--t)); }
+
+/* 7 · Strip: one compact row in place of the speed number */
+[data-v="7"].sp-open .spd-top { display: none; }
+[data-v="7"] .sp-panel { order: -1; width: 100%; flex-direction: row; align-items: center; justify-content: space-between; animation: sp-fade .18s; min-height: calc(48px * var(--lbl) * 1.2); }
+[data-v="7"] .sp-head { order: 2; }
+[data-v="7"] .sp-title { display: none; }
+[data-v="7"] .sp-body { flex-direction: row; flex-wrap: wrap; gap: calc(10px * var(--t)) calc(22px * var(--t)); }
+[data-v="7"] .sp-row { justify-content: flex-start; gap: calc(8px * var(--t)); }
+[data-v="7"] .sp-done { background: var(--spd-play-bg); color: var(--spd-fg); border-radius: calc(16px * var(--t)); padding: calc(7px * var(--t)) calc(14px * var(--t)); font-size: calc(15px * var(--t)); }
+
+/* 8 · Hold the speed number: card opens over it, no button */
+[data-v="8"] .spd-set-btn { display: none; }
+[data-v="8"] .spd-hold-hint { display: inline; }
+[data-v="8"] .sp-panel { position: absolute; left: calc(14px * var(--t)); bottom: calc(100% - 4px * var(--t)); width: calc(300px * var(--t)); animation: sp-pop .16s ease-out; transform-origin: bottom left; }
+[data-v="8"] .sp-panel::after { right: auto; left: calc(36px * var(--t)); }
+
+/* 9 · Full screen settings page */
+[data-v="9"] .sp-panel {
+  position: absolute; inset: 0; background: var(--sp-page);
+  padding: calc(var(--pad-top) + 22px * var(--t)) calc(22px * var(--t)) calc(22px * var(--t)); gap: calc(18px * var(--t));
+  animation: sp-full .26s ease-out; font-size: calc(15px * var(--t));
+}
+[data-v="9"] .sp-title { font-size: calc(28px * var(--t)); }
+[data-v="9"] .sp-done { font-size: calc(17px * var(--t)); }
+[data-v="9"] .sp-body { max-width: calc(560px * var(--t)); width: 100%; margin: 0 auto; }
+[data-v="9"] .sp-head { max-width: calc(560px * var(--t)); width: 100%; margin: 0 auto; }
+
+/* 10 · Edit on the slider itself */
+[data-v="10"] .sp-panel { display: none !important; }
+[data-v="10"].sp-open .sp-snapchip { display: inline-block; }
+[data-v="10"].sp-open .spd-max-lbl { display: none; }
+[data-v="10"].sp-open .sp-maxstep { display: flex; }
+[data-v="10"].sp-open .spd-play-row { opacity: .35; pointer-events: none; }
+[data-v="10"].sp-open .spd-slider { pointer-events: none; opacity: .55; }
+[data-v="10"].sp-open .spd-track-wrap { cursor: ew-resize; touch-action: none; }
+[data-v="10"].sp-open .spd-midmark {
+  width: calc(40px * var(--t)); height: calc(150px * var(--u) + 10px * var(--t)); border-radius: calc(20px * var(--t));
+  background: var(--ios-blue); z-index: 5; box-shadow: 0 2px 10px rgba(10,132,255,.45);
+}
+[data-v="10"].sp-open .spd-onex-lbl { color: var(--ios-blue); }
+[data-v="10"].sp-open .spd-ends { height: calc(30px * var(--t)); line-height: calc(30px * var(--t)); font-size: calc(12px * var(--t)); }
+.sp-maxstep { position: absolute; right: 0; top: 0; align-items: center; gap: calc(6px * var(--t)); color: var(--spd-fg); font-size: calc(12px * var(--t)); }
+.sp-maxstep button { width: calc(28px * var(--t)); height: calc(28px * var(--t)); border-radius: 50%; border: 0; background: var(--spd-play-bg); color: var(--spd-fg); font: 600 calc(16px * var(--t))/1 var(--f-ext); }
+.sp-maxstep b { min-width: calc(44px * var(--t)); text-align: center; }
+
+/* ── Movie mode (both screens): video glides to the center, page fades to black, bar stays ── */
+.screen { transition: background-color .45s ease; }
+.spd { transition: background-color .45s ease, color .45s ease, border-color .45s ease; }
+.spd-round, .spd-set-btn, .spd-slider { transition: background-color .45s ease, color .45s ease; }
+.screen.movie { background: #000; color: #fff;
+  --spd-fg: #ffffff; --spd-fg-dim: rgba(255,255,255,0.38); --spd-bg: rgba(18,18,18,0.93); --spd-border: rgba(255,255,255,0.06);
+  --spd-track: rgba(255,255,255,0.14); --spd-midmark: rgba(255,255,255,0.22); --spd-play-bg: rgba(255,255,255,0.12); --spd-thumb: #e2e2e2;
+  --spd-input-bg: rgba(255,255,255,0.08); --spd-input-bd: rgba(255,255,255,0.12); --spd-toggle-bg: rgba(120,120,120,0.4); --spd-divider: rgba(255,255,255,0.08);
+  --sp-card: #2c2c2e; --sp-page: #1c1c1e;
+}
+.screen.movie .masthead { display: none; }
+.screen.movie .watch {
+  position: absolute; left: 0; right: 0; top: var(--movie-top, 0px); bottom: var(--bar-h, 300px);
+  width: auto !important; margin: 0; display: flex; align-items: center; justify-content: center;
+}
+.screen.movie .watch > :not(.player) { display: none; }
+.screen.movie .player { border-radius: 0; flex: none; }
+.screen.movie .status { color: #fff; }
+.sp-sub { display: block; font-size: .8em; color: var(--spd-fg-dim); }
+#dScreen .sp-mobile-only { display: none; }
+.sp-row-stack { flex-direction: column; align-items: stretch; gap: calc(6px * var(--t)); }
+.sp-seg { display: flex; background: var(--spd-play-bg); border-radius: calc(9px * var(--t)); padding: calc(2px * var(--t)); }
+.sp-seg button { flex: 1; border: 0; background: transparent; color: var(--spd-fg); border-radius: calc(7px * var(--t)); padding: calc(6px * var(--t)) calc(8px * var(--t)); font: 600 calc(12.5px * var(--t))/1.2 var(--f-ext); }
+.sp-seg button[aria-pressed="true"] { background: var(--sp-card); box-shadow: 0 1px 3px rgba(0,0,0,.18); }
+
+/* ── Settings row styles (10 options, set by data-s on each screen) ── */
+.sp-body { gap: 0 !important; }
+.sp-row { position: relative; }
+.sp-lbl { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.sp-row-top { display: flex; align-items: center; gap: calc(12px * var(--t)); }
+.sp-help { font-size: .8em; color: var(--spd-fg-dim); line-height: 1.3; margin-top: calc(2px * var(--t)); }
+.sp-help:not(.sp-sub), .sp-ic, .sp-sec { display: none; }
+.sp-sec { margin: 0; font: 600 calc(11px * var(--t))/1.2 var(--f-ext); letter-spacing: .06em; text-transform: uppercase; color: var(--spd-fg-dim); }
+.sp-ic { font-style: normal; flex: none; display: none; align-items: center; justify-content: center; width: calc(28px * var(--t)); height: calc(28px * var(--t)); font: 700 calc(14px * var(--t))/1 var(--f-ext); }
+#pScreen .sp-row-stack { gap: calc(8px * var(--t)); }
+
+/* 1 Hairlines */
+[data-s="1"] .sp-row { padding: calc(11px * var(--t)) 0; border-top: 1px solid var(--spd-divider); }
+[data-s="1"] .sp-row:first-of-type { border-top: 0; }
+
+/* 2 Grouped card with hairlines */
+[data-s="2"] .sp-body { background: var(--sp-card); border-radius: calc(12px * var(--t)); padding: 0 calc(14px * var(--t)); }
+[data-s="2"] .sp-row { padding: calc(11px * var(--t)) 0; border-top: 1px solid var(--spd-divider); }
+[data-s="2"] .sp-row:first-of-type { border-top: 0; }
+
+/* 3 Separate cards */
+[data-s="3"] .sp-body { gap: calc(8px * var(--t)) !important; }
+[data-s="3"] .sp-row { background: var(--sp-card); border-radius: calc(12px * var(--t)); padding: calc(11px * var(--t)) calc(14px * var(--t)); }
+
+/* 4 Striped rows */
+[data-s="4"] .sp-row { padding: calc(10px * var(--t)) calc(12px * var(--t)); border-radius: calc(8px * var(--t)); }
+[data-s="4"] .sp-row:nth-of-type(odd) { background: var(--spd-play-bg); }
+
+/* 5 Section headers */
+[data-s="5"] .sp-sec { display: block; padding: calc(12px * var(--t)) 0 calc(5px * var(--t)); border-bottom: 1px solid var(--spd-divider); }
+[data-s="5"] .sp-sec:first-of-type { padding-top: 0; }
+#dScreen[data-s="5"] .sp-sec.sp-mobile-only { display: none; }
+[data-s="5"] .sp-row { padding: calc(9px * var(--t)) 0; }
+
+/* 6 Name + description, hairlines */
+[data-s="6"] .sp-help { display: block; }
+[data-s="6"] .sp-name { font-weight: 600; }
+[data-s="6"] .sp-row { padding: calc(11px * var(--t)) 0; border-top: 1px solid var(--spd-divider); }
+[data-s="6"] .sp-row:first-of-type { border-top: 0; }
+
+/* 7 Table */
+[data-s="7"] .sp-body { border: 1px solid var(--spd-divider); border-radius: calc(10px * var(--t)); overflow: hidden; }
+[data-s="7"] .sp-row:not(.sp-row-stack) { display: grid; grid-template-columns: 46% 1fr; gap: 0; }
+[data-s="7"] .sp-row { border-top: 1px solid var(--spd-divider); }
+[data-s="7"] .sp-row:first-of-type { border-top: 0; }
+[data-s="7"] .sp-row:not(.sp-row-stack) > * { padding: calc(10px * var(--t)) calc(12px * var(--t)); }
+[data-s="7"] .sp-row:not(.sp-row-stack) > .sp-lbl { border-right: 1px solid var(--spd-divider); background: var(--spd-play-bg); justify-content: center; align-self: stretch; }
+[data-s="7"] .sp-row:not(.sp-row-stack) > :last-child { justify-self: end; }
+[data-s="7"] .sp-row-stack { padding: calc(10px * var(--t)) calc(12px * var(--t)); }
+
+/* 8 Outline icons, extra space, no lines */
+[data-s="8"] .sp-ic { display: inline-flex; border-radius: 50%; border: 1.5px solid var(--spd-fg-dim); color: var(--spd-fg); }
+[data-s="8"] .sp-row { padding: calc(12px * var(--t)) 0; gap: calc(12px * var(--t)); }
+
+/* 9 Tiles */
+[data-s="9"] .sp-body { display: grid !important; grid-template-columns: 1fr 1fr; gap: calc(8px * var(--t)) !important; }
+[data-s="9"] .sp-row { flex-direction: column; align-items: flex-start; justify-content: space-between; gap: calc(10px * var(--t)); background: var(--sp-card); border-radius: calc(12px * var(--t)); padding: calc(12px * var(--t)); }
+[data-s="9"] .sp-name { font-weight: 600; }
+[data-s="9"] .sp-row:nth-of-type(3) { grid-column: 1 / -1; flex-direction: row; align-items: center; }
+[data-s="9"] .sp-row-stack { grid-column: 1 / -1; align-items: stretch; }
+
+/* 10 Colored icons, inset hairlines */
+[data-s="10"] .sp-body { background: var(--sp-card); border-radius: calc(12px * var(--t)); padding: 0 calc(14px * var(--t)); }
+[data-s="10"] .sp-ic { display: inline-flex; border-radius: calc(7px * var(--t)); background: var(--ic); color: #fff; }
+[data-s="10"] .sp-row { padding: calc(10px * var(--t)) 0; }
+[data-s="10"] .sp-row::before { content: ""; position: absolute; top: 0; right: 0; left: calc(40px * var(--t)); height: 1px; background: var(--spd-divider); }
+[data-s="10"] .sp-row:first-of-type::before { display: none; }
+
+/* ── Notes ── */
+.notes { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px 22px; display: flex; flex-direction: column; gap: 10px; max-width: 80ch; }
+.notes h2 { font: 600 17px/1.2 var(--f-display); margin: 0; }
+.notes p { margin: 0; font-size: 14.5px; color: var(--muted); }
+</style>
+
+<div class="wrap">
+  <header>
+    <span class="eyebrow">Settings · 10 styles</span>
+    <h1>Making each setting easy to tell apart</h1>
+    <p>Pick a style below. Both screens switch to it with the settings sheet open. Everything else, including movie mode, works the same as the last prototype.</p>
+  </header>
+
+  <section class="picker" aria-label="Settings styles">
+    <div class="opts" id="opts"></div>
+    <p class="opt-desc" id="optDesc"></p>
+  </section>
+
+  <section class="stage">
+    <figure class="device">
+      <span class="dev-name">Desktop · Orion for Mac</span>
+      <div>
+        <div class="laptop">
+          <div class="fit" data-w="1280" style="aspect-ratio: 1280 / 800;">
+            <div class="inner site screen" id="dScreen">
+              <div class="browser-bar"><span class="lights"><i></i><i></i><i></i></span><div class="url">youtube.com/watch?v=timber-frame-03</div></div>
+              <div class="masthead"><div class="ph logo-ph"></div><div class="search-ph">Search</div><div class="ph avatar-ph"></div></div>
+              <div class="watch">
+                <div class="player"><canvas width="960" height="540"></canvas><div class="yt-prog"><div></div></div></div>
+                <h3 class="vtitle">Building a timber-frame cabin, part 3: raising the walls</h3>
+                <div class="vmeta">Northwoods Build Log · 214K views · 3 weeks ago</div>
+              </div>
+              <div class="spd"></div>
+              <div class="sp-layer"><div class="sp-backdrop"></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="laptop-base"></div>
+      </div>
+    </figure>
+
+    <figure class="device phone-dev">
+      <span class="dev-name">iPhone · Orion for iOS</span>      <div class="phone">
+        <div class="island"></div>
+        <div class="fit" data-w="980" style="aspect-ratio: 980 / 2121;">
+          <div class="inner site screen" id="pScreen">
+            <div class="status"><span>9:41</span><span>5G ▮</span></div>
+            <div class="masthead"><div class="ph logo-ph"></div><div class="search-ph">Search</div><div class="ph avatar-ph"></div></div>
+            <div class="watch">
+              <div class="player"><canvas width="960" height="540"></canvas><div class="yt-prog"><div></div></div></div>
+              <h3 class="vtitle">Building a timber-frame cabin, part 3: raising the walls</h3>
+              <div class="vmeta">Northwoods Build Log · 214K views · 3 weeks ago</div>
+              <div class="desc">Today the wall frames go up. We cut the last mortises, raise the east wall with a gin pole, and peg it in place.</div>
+            </div>
+            <div class="spd"></div>
+            <div class="sp-layer"><div class="sp-backdrop"></div></div>
+            <div class="home-ind"></div>
+          </div>
+        </div>
+      </div>
+    </figure>
+  </section>
+
+  <section class="notes">
+    <h2>How this works</h2>
+    <p>Settings: tap Settings ⚙ to slide the sheet up, and tap Close or anywhere outside it to close it. Changes apply right away and are shared between both screens. The Mac shows three settings; the iPhone adds a fourth for the fullscreen button.</p>
+    <p>Movie mode: the page fades to black, the video glides to the center and grows as big as fits above the bar, and the bar switches to its dark look. It's a page layout, not real fullscreen, so Orion's address bar may still show until you scroll or hide it.</p>
+    <p>Fullscreen button opens (iPhone only, in Settings): choose Movie mode to keep the speed bar, or iPhone player when you want to leave for another app and keep watching. You can switch any time.</p>
+  </section>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  const VARIANTS = [
+    ['Inline', 'Expands under the slider and the bar grows taller. This is how it works now.'],
+    ['Sheet', 'Slides up from the top edge of the bar, over the page. The bar stays the same.'],
+    ['Popover', 'A small card pops up above the Settings button. Tap outside to close.'],
+    ['Swap', 'The bar turns into settings at the same height. Close puts the controls back.'],
+    ['Drawer', 'Slides in from the right edge over a dimmed page.'],
+    ['Modal', 'A card in the middle of the screen over a dimmed page.'],
+    ['Strip', 'One compact row of settings replaces the speed number row.'],
+    ['Hold', 'No Settings button. Press and hold the speed number to open a card.'],
+    ['Full page', 'Settings take over the whole screen, like an iPhone settings page.'],
+    ['Edit slider', 'Edit right on the slider: drag the blue 1× handle, step the top speed with − / +, tap the snap chip.'],
+  ];
+  const LAYER_HOSTED = new Set([5, 6, 9]);
+  const OUTSIDE_CLOSES = new Set([2, 3, 8]);
+  const DUR = 872, SNAP_ZONE = 40;
+  const S = { maxSpeed: 10, oneXPos: 0.2, snapToOne: true, fsMode: 'movie' };
+  const FS_SUB = {
+    movie: 'Video fills the screen and the speed bar stays at the bottom.',
+    native: 'Opens iPhone’s own player. No speed bar, but you can switch apps and keep watching.'
+  };
+  const variant = 2;   // sheet
+
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const sliderToSpeed = raw => { const v = raw / 1000; if (v <= S.oneXPos) return S.oneXPos > 0 ? v / S.oneXPos : 0; return 1 + (v - S.oneXPos) / (1 - S.oneXPos) * (S.maxSpeed - 1); };
+  const speedToSlider = sp => sp <= 1 ? Math.round(sp * S.oneXPos * 1000) : Math.round((S.oneXPos + (sp - 1) / (S.maxSpeed - 1) * (1 - S.oneXPos)) * 1000);
+  const fmt = sp => sp < 0.05 ? '0x' : sp.toFixed(2).replace(/\.?0+$/, '') + 'x';
+  const thumbPos = f => `calc(var(--thumbw) / 2 + (100% - var(--thumbw)) * ${f})`;
+
+  function drawScene(ctx, W, H, t) {
+    const u = W / 640;
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#22405f'); g.addColorStop(.58, '#e59f68'); g.addColorStop(1, '#f2c88c');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = 'rgba(255,234,186,.92)'; ctx.beginPath(); ctx.arc(W * .72, H * .47, H * .085, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.35)';
+    for (let i = 0; i < 4; i++) { const x = ((i * 190 - t * 6) % 760 + 760) % 760 - 60; ctx.beginPath(); ctx.ellipse(x * u, (60 + i * 22) * u, 44 * u, 9 * u, 0, 0, Math.PI * 2); ctx.fill(); }
+    for (const [base, col, spd, freq, amp] of [[.60, '#86607a', 10, .018, .07], [.71, '#55415f', 28, .012, .08], [.82, '#2c2639', 70, .008, .06]]) {
+      ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(0, H);
+      for (let i = 0; i <= 80; i++) { const X = i / 80 * 640 + t * spd; ctx.lineTo(i / 80 * W, H * base - (Math.sin(X * freq) * .6 + Math.sin(X * freq * 2.3 + 1) * .4) * H * amp); }
+      ctx.lineTo(W, H); ctx.fill();
+    }
+    ctx.fillStyle = '#1b1924'; ctx.fillRect(0, H * .88, W, H * .12);
+    ctx.fillStyle = '#f2c88c';
+    const off = ((t * 140) % 104) * u;
+    for (let x = -off; x < W; x += 104 * u) ctx.fillRect(x, H * .935, 52 * u, H * .012);
+  }
+
+  const BAR = `
+    <div class="spd-top">
+      <div class="spd-label">1x</div>
+      <div class="spd-right">
+        <span class="spd-hold-hint">Hold the number for settings</span>
+        <button class="sp-snapchip"></button>
+        <button class="spd-set-btn">Settings ⚙</button>
+      </div>
+    </div>
+    <div class="spd-play-row">
+      <div class="spd-play-left"></div>
+      <button class="spd-round spd-play" aria-label="Play or pause">⏸</button>
+      <div class="spd-play-right"><button class="spd-round spd-fs" aria-label="Fullscreen">⤢</button></div>
+    </div>
+    <div class="spd-track-wrap"><div class="spd-midmark"></div><input type="range" class="spd-slider" min="0" max="1000" step="1" aria-label="Playback speed"></div>
+    <div class="spd-ends">
+      <span class="spd-zero-lbl">0x</span><span class="spd-onex-lbl">1x</span><span class="spd-max-lbl"></span>
+      <div class="sp-maxstep"><button data-d="-1" aria-label="Lower top speed">−</button><b></b><button data-d="1" aria-label="Raise top speed">+</button></div>
+    </div>`;
+  const PANEL = `
+    <div class="sp-head"><span class="sp-title">Settings</span><button class="sp-done">Done</button></div>
+    <div class="sp-body">
+      <h4 class="sp-sec">Speed</h4>
+      <div class="sp-row">
+        <i class="sp-ic" style="--ic:#ff9f0a">»</i>
+        <div class="sp-lbl"><span class="sp-name">Max speed</span><span class="sp-help">Speed at the far right of the slider</span></div>
+        <input type="number" class="sp-max" min="2" max="100" step="0.5" aria-label="Max speed">
+      </div>
+      <h4 class="sp-sec">Slider</h4>
+      <div class="sp-row">
+        <i class="sp-ic" style="--ic:#0a84ff">1</i>
+        <div class="sp-lbl"><span class="sp-name">1× position</span><span class="sp-help">How far along the slider 1× sits</span></div>
+        <div class="sp-onex-wrap"><input type="range" class="sp-onex" min="10" max="90" step="1" aria-label="1× position"><span class="sp-onex-pct"></span></div>
+      </div>
+      <div class="sp-row">
+        <i class="sp-ic" style="--ic:#34c759">◎</i>
+        <div class="sp-lbl"><span class="sp-name">Snap to 1×</span><span class="sp-help">The slider sticks at 1× as you drag past it</span></div>
+        <label class="sp-toggle"><input type="checkbox" class="sp-snap" aria-label="Snap to 1×"><div class="sp-toggle-track"></div><div class="sp-toggle-thumb"></div></label>
+      </div>
+      <h4 class="sp-sec sp-mobile-only">iPhone</h4>
+      <div class="sp-row sp-row-stack sp-mobile-only">
+        <div class="sp-row-top">
+          <i class="sp-ic" style="--ic:#bf5af2">⤢</i>
+          <div class="sp-lbl"><span class="sp-name">Fullscreen button opens</span><span class="sp-help sp-sub sp-fs-sub"></span></div>
+        </div>
+        <div class="sp-seg" role="group" aria-label="Fullscreen button opens">
+          <button type="button" data-fs="movie">Movie mode</button>
+          <button type="button" data-fs="native">iPhone player</button>
+        </div>
+      </div>
+    </div>`;
+
+  const devices = [];
+
+  function Device(screen, opts) {
+    const bar = screen.querySelector('.spd');
+    bar.innerHTML = BAR;
+    const layer = screen.querySelector('.sp-layer');
+    const panel = document.createElement('div');
+    panel.className = 'sp-panel'; panel.innerHTML = PANEL;
+    const q = s => bar.querySelector(s), qp = s => panel.querySelector(s);
+    const label = q('.spd-label'), setBtn = q('.spd-set-btn'), play = q('.spd-play'), fs = q('.spd-fs');
+    const slider = q('.spd-slider'), mid = q('.spd-midmark'), onexLbl = q('.spd-onex-lbl'), maxLbl = q('.spd-max-lbl');
+    const wrap = q('.spd-track-wrap'), snapChip = q('.sp-snapchip'), maxStep = q('.sp-maxstep');
+    const pMax = qp('.sp-max'), pOnex = qp('.sp-onex'), pPct = qp('.sp-onex-pct'), pSnap = qp('.sp-snap'), pSeg = qp('.sp-seg'), pFsSub = qp('.sp-fs-sub');
+    const player = screen.querySelector('.player'), canvas = player.querySelector('canvas');
+    const d = { speed: opts.speed, t: opts.t, playing: true, isOpen: false, ctx: canvas.getContext('2d'), canvas, prog: player.querySelector('.yt-prog div') };
+
+    d.sync = () => {
+      d.speed = Math.min(d.speed, S.maxSpeed);
+      maxLbl.textContent = S.maxSpeed + 'x';
+      maxStep.querySelector('b').textContent = 'max ' + S.maxSpeed + 'x';
+      mid.style.left = thumbPos(S.oneXPos); onexLbl.style.left = thumbPos(S.oneXPos);
+      slider.value = speedToSlider(d.speed);
+      label.textContent = fmt(d.speed);
+      if (document.activeElement !== pMax) pMax.value = S.maxSpeed;
+      pOnex.value = Math.round(S.oneXPos * 100); pPct.textContent = pOnex.value + '%'; pSnap.checked = S.snapToOne;
+      pSeg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.fs === S.fsMode));
+      pFsSub.textContent = FS_SUB[S.fsMode];
+      snapChip.textContent = 'Snap ' + (S.snapToOne ? 'on' : 'off');
+      snapChip.classList.toggle('on', S.snapToOne);
+    };
+    d.open = o => {
+      if (o && variant === 4) bar.style.minHeight = bar.offsetHeight + 'px';
+      if (!o) bar.style.minHeight = '';
+      d.isOpen = o;
+      screen.classList.toggle('sp-open', o);
+      setBtn.textContent = o ? (variant === 10 ? 'Done ✓' : 'Close ✕') : 'Settings ⚙';
+    };
+    d.place = () => { (LAYER_HOSTED.has(variant) ? layer : bar).appendChild(panel); };
+
+    const applyAll = () => devices.forEach(x => x.sync());
+    pOnex.addEventListener('input', () => { S.oneXPos = parseInt(pOnex.value, 10) / 100; applyAll(); });
+    pSnap.addEventListener('change', () => { S.snapToOne = pSnap.checked; applyAll(); });
+    pSeg.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { S.fsMode = b.dataset.fs; applyAll(); } });
+    pMax.addEventListener('input', () => { const v = parseFloat(pMax.value); if (!isNaN(v) && v >= 2 && v <= 100) { S.maxSpeed = v; applyAll(); } });
+    pMax.addEventListener('blur', () => { pMax.value = S.maxSpeed; });
+    qp('.sp-done').addEventListener('click', () => d.open(false));
+    layer.querySelector('.sp-backdrop').addEventListener('click', () => d.open(false));
+    setBtn.addEventListener('click', () => d.open(!d.isOpen));
+
+    // Option 10 controls
+    snapChip.addEventListener('click', () => { S.snapToOne = !S.snapToOne; applyAll(); });
+    maxStep.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      S.maxSpeed = clamp(Math.round(S.maxSpeed) + +b.dataset.d, 2, 100); applyAll();
+    });
+    let dragging1x = false;
+    const move1x = e => {
+      const r = wrap.getBoundingClientRect();
+      const scale = r.width / wrap.offsetWidth;
+      const tw = 216 * parseFloat(getComputedStyle(screen).getPropertyValue('--u')) * scale;
+      S.oneXPos = Math.round(clamp((e.clientX - r.left - tw / 2) / (r.width - tw), .1, .9) * 100) / 100;
+      applyAll();
+    };
+    wrap.addEventListener('pointerdown', e => {
+      if (!(variant === 10 && d.isOpen)) return;
+      dragging1x = true; wrap.setPointerCapture(e.pointerId); move1x(e); e.preventDefault();
+    });
+    wrap.addEventListener('pointermove', e => { if (dragging1x) move1x(e); });
+    wrap.addEventListener('pointerup', () => { dragging1x = false; });
+    wrap.addEventListener('pointercancel', () => { dragging1x = false; });
+
+    // Slider, play, fullscreen
+    slider.addEventListener('input', () => {
+      let val = parseInt(slider.value, 10);
+      const oneXVal = Math.round(S.oneXPos * 1000);
+      if (S.snapToOne && Math.abs(val - oneXVal) <= SNAP_ZONE) { val = oneXVal; slider.value = String(oneXVal); }
+      d.speed = sliderToSpeed(val);
+      label.textContent = fmt(d.speed);
+    });
+    play.addEventListener('click', () => { d.playing = !d.playing; play.textContent = d.playing ? '⏸' : '▶'; });
+    fs.addEventListener('click', () => {
+      if (screen.classList.contains('movie')) return setMovie(screen, false);
+      if (screen.id === 'pScreen' && S.fsMode === 'native') return openNativePlayer();
+      setMovie(screen, true);
+    });
+
+    // Double-tap number resets; in option 8, holding it opens settings
+    let lastTap = 0, holdTimer = null;
+    label.addEventListener('pointerdown', () => {
+      if (variant !== 8) return;
+      clearTimeout(holdTimer);
+      holdTimer = setTimeout(() => { holdTimer = null; lastTap = 0; d.open(true); }, 500);
+    });
+    const endHold = () => { const wasHolding = holdTimer !== null; clearTimeout(holdTimer); holdTimer = null; return wasHolding; };
+    label.addEventListener('pointerleave', endHold);
+    label.addEventListener('pointerup', () => {
+      if (variant === 8 && !endHold() ) return;   // the hold already fired
+      const now = Date.now();
+      if (now - lastTap < 300) { d.speed = 1; d.sync(); lastTap = 0; } else lastTap = now;
+    });
+    label.addEventListener('contextmenu', e => e.preventDefault());
+
+    // Popover-style options close when you tap elsewhere
+    screen.addEventListener('pointerdown', e => {
+      if (!d.isOpen || !OUTSIDE_CLOSES.has(variant)) return;
+      if (panel.contains(e.target) || setBtn.contains(e.target) || label.contains(e.target)) return;
+      d.open(false);
+    });
+
+    d.tick = () => { d.prog.style.width = (d.t / DUR * 100) + '%'; };
+    d.screen = screen;
+    devices.push(d);
+    return d;
+  }
+
+  // ── Movie mode: size the video to the space above the bar, then glide it there ──
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function layoutMovie(screen) {
+    const player = screen.querySelector('.player'), bar = screen.querySelector('.spd');
+    const top = screen.querySelector('.browser-bar, .status').offsetHeight;
+    screen.style.setProperty('--movie-top', top + 'px');
+    screen.style.setProperty('--bar-h', bar.offsetHeight + 'px');
+    if (!screen.classList.contains('movie')) { player.style.width = player.style.height = ''; return; }
+    const W = screen.offsetWidth, H = screen.offsetHeight - top - bar.offsetHeight;
+    const w = Math.min(W, H * 16 / 9);
+    player.style.width = w + 'px'; player.style.height = (w * 9 / 16) + 'px';
+  }
+  function setMovie(screen, on) {
+    const player = screen.querySelector('.player'), fsBtn = screen.querySelector('.spd-fs');
+    const first = player.getBoundingClientRect();
+    screen.classList.toggle('movie', on);
+    layoutMovie(screen);
+    fsBtn.textContent = on ? '⤡' : '⤢';
+    fsBtn.setAttribute('aria-label', on ? 'Exit movie mode' : 'Movie mode');
+    if (reduceMotion) return;
+    const last = player.getBoundingClientRect();
+    const k = last.width / player.offsetWidth;            // viewport px per screen px (the mockup is scaled)
+    const dx = (first.left - last.left) / k, dy = (first.top - last.top) / k, s = first.width / last.width;
+    player.animate(
+      [{ transformOrigin: '0 0', transform: `translate(${dx}px, ${dy}px) scale(${s})`, borderRadius: '12px' },
+       { transformOrigin: '0 0', transform: 'none', borderRadius: on ? '0px' : '12px' }],
+      { duration: 520, easing: 'cubic-bezier(.22,.8,.24,1)' });
+  }
+
+  const dScreen = document.getElementById('dScreen');
+  Device(dScreen, { speed: 1.75, t: 192 });
+  const pScreen = document.getElementById('pScreen');
+  const pPlayer = pScreen.querySelector('.player'), pCanvas = pPlayer.querySelector('canvas');
+  Device(pScreen, { speed: 2.5, t: 431 });
+
+  // Keep movie layout right if the bar changes height
+  [dScreen, pScreen].forEach(sc => new ResizeObserver(() => layoutMovie(sc)).observe(sc.querySelector('.spd')));
+
+  devices.forEach(d => { d.screen.dataset.v = variant; d.place(); d.sync(); });
+
+  const fits = [...document.querySelectorAll('.fit')];
+  const fit = () => fits.forEach(f => { f.firstElementChild.style.transform = `scale(${f.clientWidth / +f.dataset.w})`; });
+  new ResizeObserver(fit).observe(document.body); fit();
+
+  // iPhone's own fullscreen player: hides the speed bar, but lets you leave for another app
+  function openNativePlayer() {
+    const fsv = document.createElement('div');
+    fsv.className = 'native-fs';
+    fsv.innerHTML = '<button class="done">Done</button><p>iPhone’s own player. The speed bar is hidden here, but you can swipe up to another app and keep watching in a small floating window. The speed you set carries over.</p>';
+    fsv.insertBefore(pCanvas, fsv.lastChild);
+    fsv.querySelector('.done').addEventListener('click', () => { pPlayer.insertBefore(pCanvas, pPlayer.firstChild); fsv.remove(); });
+    pScreen.appendChild(fsv);
+  }
+
+  // ── Style picker ──
+  const STYLES = [
+    ['Hairlines', 'A thin line between each setting. The smallest change from now.'],
+    ['Grouped card', 'Settings sit together on one white card with thin lines between them, like iPhone Settings.'],
+    ['Separate cards', 'Each setting gets its own rounded card with a gap between.'],
+    ['Stripes', 'Every other setting has a light shaded background.'],
+    ['Section headers', 'Small headings (Speed, Slider, iPhone) with a line under each.'],
+    ['With descriptions', 'Each setting gets a bold name and a short line explaining it, with lines between.'],
+    ['Table', 'A boxed two-column table: names on the left, controls on the right.'],
+    ['Outline icons', 'A small round icon starts each setting. More space and no lines.'],
+    ['Tiles', 'Settings laid out as a grid of tiles.'],
+    ['Colored icons', 'iPhone-style colored icon squares, with lines that start after the icon.'],
+  ];
+  let style = 1;
+  try { style = clamp(+localStorage.getItem('speed-settings-style') || 1, 1, 10); } catch (e) {}
+  const optsEl = document.getElementById('opts'), descEl = document.getElementById('optDesc');
+  optsEl.innerHTML = STYLES.map((v, i) => `<button class="opt" data-s="${i + 1}"><b>${i + 1}</b>${v[0]}</button>`).join('');
+  function setStyle(n) {
+    style = n;
+    try { localStorage.setItem('speed-settings-style', n); } catch (e) {}
+    optsEl.querySelectorAll('.opt').forEach(b => b.setAttribute('aria-pressed', +b.dataset.s === n));
+    descEl.innerHTML = `<strong>${n}. ${STYLES[n - 1][0]}</strong><span>${STYLES[n - 1][1]}</span><button class="reopen" id="reopen">Open Settings again</button>`;
+    document.getElementById('reopen').addEventListener('click', () => devices.forEach(d => d.open(true)));
+    devices.forEach(d => { d.screen.dataset.s = n; d.open(true); });
+  }
+  optsEl.addEventListener('click', e => { const b = e.target.closest('.opt'); if (b) setStyle(+b.dataset.s); });
+  setStyle(style);
+
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let last = performance.now();
+  (function loop(now) {
+    const dt = Math.min(.1, (now - last) / 1000); last = now;
+    for (const d of devices) {
+      if (d.playing && !still) d.t = (d.t + dt * d.speed) % DUR;
+      drawScene(d.ctx, d.canvas.width, d.canvas.height, d.t);
+      d.tick();
+    }
+    requestAnimationFrame(loop);
+  })(last);
+})();
+</script>

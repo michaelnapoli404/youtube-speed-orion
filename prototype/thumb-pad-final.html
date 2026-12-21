@@ -1,0 +1,575 @@
+<title>Thumb Pad Prototype</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap">
+<style>
+/* Layout: option picker on top; a large iPhone in movie mode beside a short explanation of the chosen option. */
+:root {
+  --bg: #eceff2; --surface: #ffffff; --fg: #15191e; --muted: #5a636e; --line: #d3d8de; --accent: #0a7a73; --accent-ink: #ffffff;
+  --bezel: #1c1f24; --bezel-edge: #3a3f46;
+  --f-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --f-body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --f-ext: -apple-system, "Helvetica Neue", "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #111417; --surface: #1a1e22; --fg: #e7eaee; --muted: #98a2ad; --line: #2b3137; --accent: #3cc7bb; --accent-ink: #052826; --bezel: #08090b; --bezel-edge: #2a2e34; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #111417; --surface: #1a1e22; --fg: #e7eaee; --muted: #98a2ad; --line: #2b3137; --accent: #3cc7bb; --accent-ink: #052826; --bezel: #08090b; --bezel-edge: #2a2e34; color-scheme: dark; }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--f-body); line-height: 1.5; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.wrap {
+  max-width: 1100px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 56px;
+  display: flex; flex-direction: column; gap: 22px;
+}
+header { display: flex; flex-direction: column; gap: 6px; max-width: 70ch; }
+.eyebrow { font: 600 12px/1 var(--f-display); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+h1 { font: 700 clamp(26px, 4vw, 36px)/1.15 var(--f-display); margin: 0; text-wrap: balance; }
+header p { margin: 0; color: var(--muted); font-size: 15px; }
+
+.opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 8px; }
+.opt { display: flex; align-items: center; gap: 10px; text-align: left; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); font-size: 14px; font-weight: 500; }
+.opt b { font: 700 13px/1 var(--f-display); width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; background: var(--bg); color: var(--muted); flex: none; }
+.opt[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.opt[aria-pressed="true"] b { background: var(--accent); color: var(--accent-ink); }
+
+.stage { display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start; }
+.phone-col { flex: none; width: var(--pw, 330px); max-width: 100%; }
+.phone { background: var(--bezel); border: 1px solid var(--bezel-edge); border-radius: 50px; padding: 12px; position: relative; }
+.phone.land { border-radius: 44px; }
+.fit { position: relative; width: 100%; overflow: hidden; border-radius: 38px; }
+.phone.land .fit { border-radius: 32px; }
+.fit > .inner { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; }
+.info { flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.info h2 { font: 700 22px/1.2 var(--f-display); margin: 0; }
+.info p { margin: 0; font-size: 15px; }
+.info ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 5px; font-size: 14.5px; }
+.info .muted { color: var(--muted); font-size: 13.5px; }
+.toggle { display: flex; align-items: center; gap: 10px; font-size: 14px; cursor: pointer; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); width: max-content; max-width: 100%; }
+.toggle input { width: 18px; height: 18px; accent-color: #34c759; margin: 0; }
+.swatch { width: 14px; height: 14px; border-radius: 50%; background: rgba(52,199,89,.6); flex: none; }
+
+/* ── Phone screen: always movie mode, so a fixed dark look ── */
+.scr { background: #000; color: #fff; font-family: var(--f-ext); }
+.status { position: absolute; left: 0; right: 0; top: 0; height: 47px; display: flex; align-items: center; justify-content: space-between; padding: 6px 30px 0 34px; font: 600 15px/1 var(--f-ext); }
+.island { position: absolute; left: 50%; top: 23px; width: 30%; height: 27px; transform: translateX(-50%); background: #000; border-radius: 14px; z-index: 60; border: 1px solid #111; }
+.phone.land .island, .scr.land .status { display: none; }
+.home-ind { position: absolute; left: 50%; bottom: 8px; width: 134px; height: 5px; margin-left: -67px; border-radius: 3px; background: rgba(255,255,255,.75); z-index: 55; }
+.video { position: absolute; background: #000; }
+.video canvas { width: 100%; height: 100%; display: block; }
+.zone { position: absolute; inset: 0; pointer-events: none; z-index: 50; display: none; }
+.zone.on { display: block; }
+.zone span { position: absolute; font: 600 12px/1 var(--f-ext); color: rgba(150,240,170,.95); letter-spacing: .04em; text-transform: uppercase; }
+.ctl { position: absolute; inset: 0; z-index: 10; }
+.abs { position: absolute; }
+.rd { font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: .3px; line-height: 1; user-select: none; -webkit-user-select: none; }
+.pb { border-radius: 50%; border: 0; background: rgba(255,255,255,.14); color: #fff; display: grid; place-items: center; line-height: 1; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+.pb:active, .bigbtn:active, .preset:active { background: rgba(255,255,255,.26); }
+.hint { font-size: 13px; color: rgba(255,255,255,.45); text-align: center; }
+.card { background: rgba(28,28,30,.94); border: 1px solid rgba(255,255,255,.07); }
+
+/* Sliders */
+.hs, .vs { position: relative; touch-action: none; cursor: pointer; }
+.hs { height: var(--h, 60px); --tw: 92px; --th: 50px; }
+.vs { width: var(--w, 66px); --tw: 80px; --th: 56px; }
+.s-track { position: absolute; border-radius: 999px; background: rgba(255,255,255,.14); pointer-events: none; }
+.hs .s-track { left: 0; right: 0; top: 50%; height: var(--trk, 28px); transform: translateY(-50%); }
+.vs .s-track { top: 0; bottom: 0; left: 50%; width: var(--trk, 30px); transform: translateX(-50%); }
+.s-one { position: absolute; background: rgba(255,255,255,.4); border-radius: 2px; pointer-events: none; }
+.hs .s-one { top: 50%; width: 3px; height: calc(var(--th) + 14px); transform: translate(-50%, -50%); }
+.vs .s-one { left: 50%; height: 3px; width: calc(var(--th) + 14px); transform: translate(-50%, -50%); }
+.s-thumb { position: absolute; border-radius: 999px; background: #e2e2e2; color: #111; box-shadow: 0 2px 10px rgba(0,0,0,.4); pointer-events: none; display: grid; place-items: center; font: 700 15px/1 var(--f-ext); font-variant-numeric: tabular-nums; }
+.hs .s-thumb { top: 50%; width: var(--tw); height: var(--th); transform: translate(-50%, -50%); }
+.vs .s-thumb { left: 50%; width: var(--th); height: var(--tw); transform: translate(-50%, -50%); font-size: 13px; }
+.hs.glass .s-track { background: rgba(0,0,0,.35); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.hs.glass .s-thumb { background: rgba(255,255,255,.9); }
+
+/* Option-specific bits */
+.dial { position: absolute; border-radius: 50%; background: rgba(255,255,255,.07); touch-action: none; cursor: grab; }
+.dial-face { position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  background: repeating-conic-gradient(from -1deg, rgba(255,255,255,.45) 0 2deg, transparent 2deg 15deg);
+  -webkit-mask: radial-gradient(circle, transparent 0 66%, #000 67% 92%, transparent 93%);
+          mask: radial-gradient(circle, transparent 0 66%, #000 67% 92%, transparent 93%); }
+.dial-dot { position: absolute; left: 50%; top: 6%; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: #e2e2e2; }
+.dial-rot { position: absolute; inset: 0; pointer-events: none; }
+.pad { position: absolute; border: 1.5px dashed rgba(255,255,255,.2); border-radius: 28px; touch-action: none; cursor: ew-resize; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; user-select: none; -webkit-user-select: none; }
+.pad-bar { position: absolute; left: 24px; right: 24px; top: 22px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.14); }
+.pad-bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: #e2e2e2; }
+.pad-bar b { position: absolute; top: -5px; width: 2px; height: 16px; background: rgba(255,255,255,.45); }
+.paused { font-size: 14px; font-weight: 600; color: rgba(255,255,255,.6); }
+.grip { width: 34px; height: 44px; display: grid; place-items: center; color: rgba(255,255,255,.5); font-size: 20px; letter-spacing: -2px; cursor: grab; touch-action: none; border-radius: 10px; }
+.grip:active { background: rgba(255,255,255,.08); cursor: grabbing; }
+.bigbtn { border: 0; border-radius: 26px; background: rgba(255,255,255,.14); color: #fff; font: 600 40px/1 var(--f-ext); display: grid; place-items: center; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.pill { border: 0; border-radius: 18px; background: rgba(255,255,255,.14); color: #fff; font: 600 14px/1 var(--f-ext); padding: 10px 14px; }
+.presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.preset { border: 0; height: 78px; border-radius: 20px; background: rgba(255,255,255,.12); color: #fff; font: 700 24px/1 var(--f-ext); touch-action: manipulation; }
+.preset.on { background: #e2e2e2; color: #111; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* Touch pad variations */
+.pad.bare { border: 0; border-radius: 0; }
+.bump { animation: bump .18s ease-out; }
+@keyframes bump { 40% { transform: scale(1.08); } }
+.ruler-win { position: relative; width: 100%; height: 74px; overflow: hidden; -webkit-mask: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent); mask: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent); }
+.ruler { position: absolute; left: 0; top: 0; height: 100%; }
+.ruler i { position: absolute; top: 0; width: 2px; margin-left: -1px; background: rgba(255,255,255,.55); }
+.ruler em { position: absolute; top: 38px; transform: translateX(-50%); font: 600 14px/1 var(--f-ext); font-style: normal; color: rgba(255,255,255,.7); }
+.ruler-line { position: absolute; left: 50%; top: -2px; width: 4px; height: 40px; margin-left: -2px; border-radius: 2px; background: #ffd60a; }
+.ghost { display: flex; flex-direction: column; align-items: center; gap: 10px; position: absolute; left: 0; right: 0; top: 340px; opacity: 0; transition: opacity .35s; pointer-events: none; text-shadow: 0 2px 16px rgba(0,0,0,.7); }
+.ghost.on { opacity: 1; transition: opacity .08s; }
+.ghost-hint { opacity: .8; }
+.edge-line { position: absolute; left: 0; right: 0; top: 519px; height: 3px; background: rgba(255,255,255,.18); }
+.edge-line i { position: absolute; left: 0; top: 0; bottom: 0; background: #e2e2e2; }
+.edge-line b { position: absolute; top: -4px; width: 2px; height: 11px; background: rgba(255,255,255,.5); }
+.vbar { position: absolute; right: 22px; top: 30px; bottom: 60px; width: 6px; border-radius: 3px; background: rgba(255,255,255,.14); }
+.vbar i { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 3px; background: #e2e2e2; }
+.vbar b { position: absolute; left: -5px; width: 16px; height: 2px; background: rgba(255,255,255,.5); }
+.toast { position: absolute; top: 40px; left: 50%; transform: translateX(-50%); font: 700 22px/1 var(--f-ext); background: rgba(255,255,255,.14); padding: 10px 16px; border-radius: 14px; opacity: 0; transition: opacity .25s; }
+.toast.on { opacity: 1; transition: opacity .05s; }
+.notches { display: flex; gap: 0; width: 100%; justify-content: center; align-items: flex-end; height: 56px; }
+.notches i { width: 36px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 8px; }
+.notches i::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: rgba(255,255,255,.25); }
+.notches i.whole::after { height: 20px; border-radius: 5px; width: 6px; background: rgba(255,255,255,.4); }
+.notches i.cur::after { width: 14px; height: 30px; border-radius: 7px; background: #ffd60a; }
+.notches i.off::after { opacity: 0; }
+.notches em { font: 600 12px/1 var(--f-ext); font-style: normal; color: rgba(255,255,255,.6); min-height: 12px; }
+.notches i.cur em { color: #fff; }
+.touch-dot { position: absolute; width: 70px; height: 70px; margin: -35px 0 0 -35px; border-radius: 50%; border: 2px solid rgba(255,255,255,.4); background: rgba(255,255,255,.08); opacity: 0; transition: opacity .2s; pointer-events: none; }
+.bubble { position: absolute; transform: translate(-50%, -50%); background: #e2e2e2; color: #111; font: 700 28px/1 var(--f-ext); padding: 12px 16px; border-radius: 18px; opacity: 0; transition: opacity .2s; pointer-events: none; font-variant-numeric: tabular-nums; }
+.bubble::after { content: ""; position: absolute; left: 50%; bottom: -8px; width: 16px; height: 16px; margin-left: -8px; background: #e2e2e2; transform: rotate(45deg); border-radius: 3px; }
+.touch-dot.on, .bubble.on { opacity: 1; transition: opacity .05s; }
+.chips { position: absolute; left: 16px; right: 16px; top: 18px; display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.chip { border: 0; height: 52px; border-radius: 16px; background: rgba(255,255,255,.12); color: #fff; font: 700 16px/1 var(--f-ext); }
+.chip.on { background: #e2e2e2; color: #111; }
+.pad-bar.low { top: auto; bottom: 64px; }
+@media (prefers-reduced-motion: reduce) { .bump { animation: none; } }
+
+/* Thumb pad versions */
+.pad-label { position: absolute; font: 700 12px/1 var(--f-ext); letter-spacing: .1em; text-transform: uppercase; color: rgba(255,255,255,.55); }
+.pad-label.engraved { left: 0; right: 0; bottom: 22px; text-align: center; color: rgba(255,255,255,.3); letter-spacing: .3em; }
+.idle { display: flex; flex-direction: column; align-items: center; gap: 8px; color: rgba(255,255,255,.75); text-align: center; transition: opacity .2s; padding: 0 30px; }
+.idle strong { font: 700 22px/1.2 var(--f-ext); color: #fff; }
+.idle span { font-size: 15px; color: rgba(255,255,255,.55); }
+.touching .idle { opacity: 0; }
+.pad.surface { border: 1px solid rgba(255,255,255,.1); border-radius: 34px; background-color: rgba(255,255,255,.05); background-image: radial-gradient(rgba(255,255,255,.09) 1.2px, transparent 1.3px); background-size: 18px 18px; box-shadow: inset 0 1px 0 rgba(255,255,255,.08); }
+.pad.surface.touching { background-color: rgba(255,255,255,.08); }
+.b-bar { display: block; width: 84px; height: 4px; border-radius: 2px; background: rgba(0,0,0,.15); margin-top: 8px; position: relative; overflow: hidden; }
+.b-bar i { position: absolute; left: 0; top: 0; bottom: 0; background: #111; }
+.bubble { text-align: center; }
+.pad.tabbed { border: 1.5px solid rgba(255,255,255,.2); border-radius: 0 28px 28px 28px; overflow: visible; }
+.pad-tab { position: absolute; left: -1.5px; top: -38px; height: 38px; padding: 0 18px; display: flex; align-items: center; border: 1.5px solid rgba(255,255,255,.2); border-bottom: 0; border-radius: 14px 14px 0 0; background: #000; font: 700 13px/1 var(--f-ext); letter-spacing: .08em; text-transform: uppercase; color: rgba(255,255,255,.75); }
+.dir { display: flex; justify-content: space-between; width: 100%; padding: 0 24px; font-size: 14px; color: rgba(255,255,255,.4); }
+.bubble.arrows { display: flex; align-items: center; gap: 10px; }
+.bubble.arrows em { font-style: normal; font-size: 26px; color: rgba(0,0,0,.45); }
+.pad-head { position: absolute; left: 20px; right: 20px; top: 16px; display: flex; justify-content: space-between; align-items: baseline; font: 700 13px/1 var(--f-ext); letter-spacing: .08em; text-transform: uppercase; color: rgba(255,255,255,.7); }
+.mini-ruler { position: absolute; width: 0; height: 40px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+.touching .mini-ruler { opacity: 1; transition: opacity .05s; }
+.mini-ruler i { position: absolute; top: 0; width: 2px; margin-left: -1px; background: rgba(255,255,255,.55); }
+.mini-ruler em { position: absolute; top: 22px; transform: translateX(-50%); font: 600 12px/1 var(--f-ext); font-style: normal; color: rgba(255,255,255,.7); white-space: nowrap; }
+.mini-ruler b { position: absolute; left: -2px; top: -6px; width: 4px; height: 26px; border-radius: 2px; background: #ffd60a; }
+.touching .touch-dot, .touching .bubble { opacity: 1; transition: opacity .05s; }
+
+/* Scale along the top of the pad */
+.pad-top { position: absolute; left: 24px; right: 24px; top: 26px; }
+.scale-lbls { position: relative; height: 14px; margin-top: 10px; font: 600 12px/14px var(--f-ext); color: rgba(255,255,255,.45); }
+.scale-lbls span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+.scale-lbls .one-l { color: rgba(255,255,255,.8); }
+.tl-track { position: relative; height: 4px; border-radius: 2px; background: rgba(255,255,255,.16); }
+.tl-track i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; background: #e2e2e2; }
+.tl-track b { position: absolute; top: -5px; width: 2px; height: 14px; margin-left: -1px; background: rgba(255,255,255,.6); }
+.ms { position: relative; height: 30px; --tw: 54px; }
+.ms-track { position: absolute; left: 0; right: 0; top: 50%; height: 16px; transform: translateY(-50%); border-radius: 8px; background: rgba(255,255,255,.14); }
+.ms-one { position: absolute; top: 50%; width: 2px; height: 30px; transform: translate(-50%, -50%); background: rgba(255,255,255,.4); }
+.ms-thumb { position: absolute; top: 50%; width: var(--tw); height: 30px; transform: translate(-50%, -50%); border-radius: 15px; background: #e2e2e2; box-shadow: 0 2px 8px rgba(0,0,0,.4); }
+.ms-lbls .z-l { left: calc(var(--tw) / 2); } .ms-lbls .m-l { left: calc(100% - var(--tw) / 2); }
+.ms-lbls { --tw: 54px; }
+.rl { position: relative; height: 56px; }
+.rl-base { position: absolute; left: 0; right: 0; top: 26px; height: 2px; background: rgba(255,255,255,.3); }
+.rl i { position: absolute; top: 28px; width: 2px; margin-left: -1px; background: rgba(255,255,255,.45); }
+.rl em { position: absolute; top: 46px; transform: translateX(-50%); font: 600 12px/1 var(--f-ext); font-style: normal; color: rgba(255,255,255,.5); }
+.rl-marker { position: absolute; top: 0; transform: translateX(-50%); background: #ffd60a; color: #111; font: 700 13px/1 var(--f-ext); padding: 4px 7px; border-radius: 7px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.rl-marker::after { content: ""; position: absolute; left: 50%; bottom: -5px; margin-left: -5px; border: 5px solid transparent; border-bottom: 0; border-top-color: #ffd60a; }
+.zb { position: relative; height: 32px; }
+.zb-slow, .zb-fast { position: absolute; top: 50%; height: 10px; transform: translateY(-50%); }
+.zb-slow { left: 0; border-radius: 5px 0 0 5px; background: rgba(100,170,255,.45); }
+.zb-fast { right: 0; border-radius: 0 5px 5px 0; background: rgba(255,170,70,.5); }
+.zb-pill { position: absolute; top: 50%; transform: translate(-50%, -50%); background: #e2e2e2; color: #111; font: 700 14px/1 var(--f-ext); padding: 8px 11px; border-radius: 16px; box-shadow: 0 2px 8px rgba(0,0,0,.4); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* Skipping, help placements, settings sheet */
+.pad-top { right: 72px !important; }
+.gear, .help { position: absolute; width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(255,255,255,.1); color: rgba(255,255,255,.8); font: 600 20px/1 var(--f-ext); display: grid; place-items: center; z-index: 3; }
+.gear { right: 18px; top: 22px; }
+.help { right: 18px; bottom: 18px; font-size: 18px; }
+.ptime { font: 500 14px/1 var(--f-ext); color: rgba(255,255,255,.45); font-variant-numeric: tabular-nums; }
+.skip-fx { position: absolute; top: 0; bottom: 0; width: 46%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; opacity: 0; pointer-events: none; transition: opacity .35s; font: 700 18px/1 var(--f-ext); }
+.skip-fx span { font-size: 34px; }
+.skip-fx.back { left: 0; border-radius: 34px 0 0 34px; background: radial-gradient(ellipse 90% 70% at 0% 50%, rgba(255,255,255,.16), transparent 70%); }
+.skip-fx.fwd { right: 0; border-radius: 0 34px 34px 0; background: radial-gradient(ellipse 90% 70% at 100% 50%, rgba(255,255,255,.16), transparent 70%); }
+.skip-fx.on { opacity: 1; transition: opacity .05s; }
+.scale-lbls .one-btn { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.one-btn { border: 0; background: rgba(255,255,255,.16); color: #fff; font: 700 12px/1 var(--f-ext); padding: 4px 8px; border-radius: 8px; top: -3px !important; }
+.coach { position: absolute; inset: 0; border-radius: 34px; background: rgba(0,0,0,.84); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; z-index: 5; transition: opacity .25s; }
+.coach.gone { opacity: 0; pointer-events: none; }
+.coach-cols { display: grid; grid-template-columns: 1fr 1fr 1fr; width: 100%; }
+.coach-cols > div { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 6px; text-align: center; font-size: 14px; color: rgba(255,255,255,.7); }
+.coach-cols > div + div { border-left: 1px dashed rgba(255,255,255,.25); }
+.coach-cols b { color: #fff; font-size: 14px; margin-top: 6px; }
+.coach-ok { border: 0; background: #e2e2e2; color: #111; font: 700 16px/1 var(--f-ext); padding: 12px 28px; border-radius: 22px; }
+.edge { position: absolute; top: 50%; transform: translateY(-50%); font: 600 13px/1.4 var(--f-ext); color: rgba(255,255,255,.35); text-align: center; pointer-events: none; }
+.edge.l { left: 14px; } .edge.r { right: 14px; }
+.zone-row { position: absolute; left: 0; right: 0; bottom: 22px; display: grid; grid-template-columns: 1fr 1fr 1fr; text-align: center; font: 700 12px/1 var(--f-ext); letter-spacing: .14em; text-transform: uppercase; color: rgba(255,255,255,.32); }
+.top-hint { margin: 10px 0 0; font-size: 12px; line-height: 1.35; color: rgba(255,255,255,.42); }
+.sheet-scrim { position: absolute; inset: 0; background: rgba(0,0,0,.45); z-index: 40; opacity: 0; pointer-events: none; transition: opacity .25s; }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 41; background: #1c1c1e; border-radius: 24px 24px 0 0; padding: 18px 22px 40px; transform: translateY(100%); transition: transform .28s cubic-bezier(.22,.8,.24,1); font-size: 16px; }
+.sheet-open .sheet { transform: none; }
+.sheet-open .sheet-scrim { opacity: 1; pointer-events: auto; }
+.sh-head { display: flex; justify-content: space-between; align-items: center; padding-bottom: 12px; }
+.sh-head b { font-size: 18px; }
+.sh-done { border: 0; background: none; color: #0a84ff; font: 600 17px/1 var(--f-ext); }
+.sh-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 0; border-top: 1px solid rgba(255,255,255,.1); }
+.sh-seg { display: flex; background: rgba(255,255,255,.1); border-radius: 9px; padding: 2px; }
+.sh-seg button { border: 0; background: transparent; color: #fff; font: 600 14px/1 var(--f-ext); padding: 7px 10px; border-radius: 7px; }
+.sh-seg button[aria-pressed="true"] { background: #636366; }
+.sh-tog { position: relative; width: 51px; height: 31px; cursor: pointer; }
+.sh-tog input { position: absolute; opacity: 0; width: 0; height: 0; }
+.sh-tog i { position: absolute; inset: 0; border-radius: 16px; background: rgba(120,120,128,.4); transition: background .2s; }
+.sh-tog i::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; transition: left .2s; }
+.sh-tog input:checked + i { background: #34c759; }
+.sh-tog input:checked + i::after { left: 22px; }
+.sh-tog input:focus-visible + i { outline: 2px solid #0a84ff; outline-offset: 2px; }
+
+/* Smaller skip labels, shrink button, page view */
+.zone-row .zs { font-size: 9px; letter-spacing: .08em; color: rgba(255,255,255,.26); align-self: center; }
+.gear { font-size: 18px; }
+.video { transition: top .5s cubic-bezier(.22,.8,.24,1); }
+.scr { transition: background-color .45s; }
+.scr:not(.movie) { background: #0f0f0f; }
+.ctl { transition: opacity .3s; }
+.scr:not(.movie) .ctl { opacity: 0; pointer-events: none; }
+.normal { position: absolute; left: 0; right: 0; top: 278px; padding: 0 18px; opacity: 0; pointer-events: none; transition: opacity .3s; }
+.scr:not(.movie) .normal { opacity: 1; pointer-events: auto; transition-delay: .15s; }
+.normal h3 { margin: 0 0 6px; font: 600 18px/1.3 var(--f-ext); }
+.normal p { margin: 0; font-size: 14px; color: rgba(255,255,255,.55); }
+.normal-btns { display: flex; gap: 10px; margin: 22px 0 14px; }
+.nb { border: 0; border-radius: 20px; background: rgba(255,255,255,.12); color: #fff; font: 600 15px/1 var(--f-ext); padding: 12px 16px; }
+.normal .normal-note { font-size: 13px; color: rgba(255,255,255,.35); }
+</style>
+
+<div class="wrap">
+  <header>
+    <span class="eyebrow">Thumb pad · prototype</span>
+    <h1>Thumb pad in movie mode</h1>
+    <p>All six use the trackpad with the mini slider on top. Slide to change speed and tap to pause. Double-tap the right side to skip ahead and the left side to go back. The ⚙ button on the pad sets how far each skip goes. The versions differ in where the help text goes and how you get back to 1×.</p>
+  </header>
+
+
+  <section class="stage">
+    <div class="phone-col" id="phoneCol">
+      <div class="phone" id="phone">
+        <div class="island"></div>
+        <div class="fit" id="fit">
+          <div class="inner scr" id="scr">
+            <div class="status"><span>9:41</span><span>5G ▮</span></div>
+            <div class="video" id="video"><canvas id="cv" width="780" height="438"></canvas></div>
+            <div class="ctl" id="ctl"></div>
+            <div class="zone" id="zone"></div>
+            <div class="normal">
+              <h3>Building a timber-frame cabin, part 3: raising the walls</h3>
+              <p>Northwoods Build Log · 214K views</p>
+              <div class="normal-btns"><button class="nb" id="goMovie">⤢ Movie mode</button><button class="nb" id="goSettings">⚙ Settings</button></div>
+              <p class="normal-note">Your regular speed bar sits at the bottom here, as before.</p>
+            </div>
+            <div class="home-ind"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="info">
+      <h2 id="vName"></h2>
+      <p id="vDesc"></p>
+      <ul id="vHow"></ul>
+      <p class="muted">Settings, including how far each skip goes, are in the regular Settings sheet. Tap ⤡ to leave movie mode, then tap Settings. The Mac keeps the bar at the bottom.</p>
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  const DUR = 872;
+  const S = { max: 10, oneX: 0.2, snap: true };
+  let speed = 2, playing = true, t = 431;
+
+  const $ = id => document.getElementById(id);
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const fracToSpeed = f => f <= S.oneX ? f / S.oneX : 1 + (f - S.oneX) / (1 - S.oneX) * (S.max - 1);
+  const speedToFrac = s => s <= 1 ? s * S.oneX : S.oneX + (s - 1) / (S.max - 1) * (1 - S.oneX);
+  const snapF = f => (S.snap && Math.abs(f - S.oneX) < 0.04) ? S.oneX : f;
+  const fmt = s => s < 0.05 ? '0x' : s.toFixed(2).replace(/\.?0+$/, '') + 'x';
+
+  const scr = $('scr'), ctl = $('ctl'), video = $('video'), zone = $('zone');
+  let R;
+  function render() {
+    ctl.querySelectorAll('[data-speed]').forEach(el => { el.textContent = fmt(speed); });
+    ctl.querySelectorAll('[data-play]').forEach(el => { el.textContent = playing ? '⏸' : '▶'; });
+    ctl.querySelectorAll('[data-paused]').forEach(el => { el.hidden = playing; });
+    R.sliders.forEach(s => s.set(speedToFrac(speed)));
+    R.extra.forEach(fn => fn());
+    if (typeof renderSkip === 'function') renderSkip();
+  }
+  function setSpeed(s) { speed = clamp(Math.round(s * 20) / 20, 0, S.max); render(); }
+  function nudge(d) { setSpeed(Math.round((speed + d) * 4) / 4); }
+  function togglePlay() { playing = !playing; render(); }
+  function local(e) { const r = scr.getBoundingClientRect(), k = r.width / scr.offsetWidth; return [(e.clientX - r.left) / k, (e.clientY - r.top) / k]; }
+  function bindPlay(root) { root.querySelectorAll('[data-play]').forEach(b => b.addEventListener('click', togglePlay)); }
+
+  // Slider: horizontal or vertical, thumb shows the speed
+  function slider(el, vertical) {
+    el.classList.add(vertical ? 'vs' : 'hs');
+    el.innerHTML = '<div class="s-track"></div><div class="s-one"></div><div class="s-thumb" data-speed></div>';
+    el.setAttribute('role', 'slider'); el.setAttribute('aria-label', 'Playback speed'); el.tabIndex = 0;
+    const th = el.querySelector('.s-thumb'), one = el.querySelector('.s-one');
+    const pos = f => `calc(var(--tw) / 2 + (100% - var(--tw)) * ${f})`;
+    let drag = false;
+    const mv = e => {
+      const r = el.getBoundingClientRect(), tr = th.getBoundingClientRect();
+      const f = vertical ? 1 - (e.clientY - r.top - tr.height / 2) / (r.height - tr.height)
+                         : (e.clientX - r.left - tr.width / 2) / (r.width - tr.width);
+      setSpeed(fracToSpeed(snapF(clamp(f, 0, 1))));
+    };
+    el.addEventListener('pointerdown', e => { drag = true; el.setPointerCapture(e.pointerId); mv(e); e.preventDefault(); });
+    el.addEventListener('pointermove', e => { if (drag) mv(e); });
+    el.addEventListener('pointerup', () => { drag = false; });
+    el.addEventListener('pointercancel', () => { drag = false; });
+    el.addEventListener('keydown', e => {
+      if (['ArrowUp', 'ArrowRight'].includes(e.key)) { nudge(.25); e.preventDefault(); }
+      if (['ArrowDown', 'ArrowLeft'].includes(e.key)) { nudge(-.25); e.preventDefault(); }
+    });
+    R.sliders.push({ set(f) {
+      if (vertical) { th.style.top = pos(1 - f); one.style.top = pos(1 - S.oneX); }
+      else { th.style.left = pos(f); one.style.left = pos(S.oneX); }
+      el.setAttribute('aria-valuetext', fmt(speed));
+    } });
+  }
+
+  // Press and hold repeats
+  function holdRepeat(btn, fn) {
+    let t1, t2;
+    const stop = () => { clearTimeout(t1); clearInterval(t2); };
+    btn.addEventListener('pointerdown', e => { e.preventDefault(); fn(); stop(); t1 = setTimeout(() => { t2 = setInterval(fn, 110); }, 380); });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => btn.addEventListener(ev, stop));
+    btn.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { fn(); e.preventDefault(); } });
+  }
+
+  const ZONE_PORTRAIT = { bg: 'radial-gradient(ellipse 62% 25% at 64% 71%, rgba(52,199,89,.42), rgba(52,199,89,0) 72%)', label: [208, 600] };
+  const ZONE_LAND = { bg: 'radial-gradient(ellipse 16% 42% at 6% 58%, rgba(52,199,89,.42), rgba(52,199,89,0) 72%), radial-gradient(ellipse 16% 42% at 94% 58%, rgba(52,199,89,.42), rgba(52,199,89,0) 72%)', label: [360, 360] };
+
+  // ── Skip settings (changed in the pad's Settings sheet) ──
+  const SK = { back: 10, fwd: 10 };
+  const fmtTime = s => { s = Math.floor(s); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+
+  // Gestures: drag changes speed; tap pauses; double-tap a side skips (keep tapping to skip more);
+  // double-tap the middle resets to 1x where the option has a middle zone.
+  function padGestures(el, h) {
+    let down = null, moved = false, tapTimer = null, lastTap = 0, lastZone = null, streakUntil = 0;
+    el.addEventListener('pointerdown', e => {
+      if (e.target.closest('button, .coach, .sheet')) return;
+      el.setPointerCapture(e.pointerId); down = local(e); moved = false; h.start(down); e.preventDefault();
+    });
+    el.addEventListener('pointermove', e => {
+      if (!down) return;
+      const p = local(e), dx = p[0] - down[0], dy = p[1] - down[1];
+      if (!moved && Math.hypot(dx, dy) > 6) moved = true;
+      if (moved) h.move(dx, dy, p);
+    });
+    el.addEventListener('pointerup', () => {
+      if (!down) return;
+      if (!moved) {
+        const zone = h.zone(down[0] - el.offsetLeft, el.offsetWidth), now = Date.now();
+        const side = zone === 'back' || zone === 'fwd';
+        if (side && zone === lastZone && now < streakUntil) { h.skip(zone); streakUntil = now + 700; }
+        else if (now - lastTap < 300) {
+          clearTimeout(tapTimer); lastTap = 0;
+          if (side) { h.skip(zone); lastZone = zone; streakUntil = now + 700; }
+          else if (zone === 'reset') setSpeed(1);
+        } else { lastTap = now; lastZone = null; tapTimer = setTimeout(togglePlay, 300); }
+      }
+      h.end(); down = null;
+    });
+    el.addEventListener('pointercancel', () => { down = null; h.end(); });
+  }
+  const THIRDS = (x, w) => x < w / 3 ? 'back' : x > w * 2 / 3 ? 'fwd' : 'reset';
+  const HALVES = (x, w) => x < w / 2 ? 'back' : 'fwd';
+
+  function thumbPad(c, o) {
+    c.innerHTML = `<div class="pad surface" style="left:12px;right:12px;top:346px;bottom:34px">
+        <div class="pad-top">
+          <div class="ms"><div class="ms-track"></div><div class="ms-one"></div><div class="ms-thumb"></div></div>
+          <div class="scale-lbls ms-lbls"><span class="z-l">0x</span>${o.oneBtn ? '<button class="one-l one-btn" aria-label="Back to 1×">1x</button>' : '<span class="one-l">1x</span>'}<span class="m-l">${S.max}x</span></div>
+          ${o.topExtra || ''}
+        </div>
+        <button class="gear" aria-label="Make the video smaller">⤡</button>
+        <span class="rd" style="font-size:60px;margin-top:30px" data-speed></span>
+        <span class="ptime" data-time></span>
+        <span class="paused" data-paused>Paused</span>
+        ${o.inner || ''}
+        <div class="skip-fx back"><span>«</span><b></b></div><div class="skip-fx fwd"><span>»</span><b></b></div>
+        ${o.bottom === undefined ? '<span class="pad-label engraved">Thumb pad</span>' : o.bottom}
+        <div class="touch-dot"></div><div class="bubble"><span data-speed></span></div>
+      </div>`;
+    const pad = c.querySelector('.pad'), bubble = c.querySelector('.bubble'), dot = c.querySelector('.touch-dot');
+    c.querySelector('.gear').addEventListener('click', () => setMovie(false));
+    if (o.oneBtn) c.querySelector('.one-btn').addEventListener('click', () => setSpeed(1));
+    let f0 = 0;
+    const place = p => {
+      const x = p[0] - pad.offsetLeft, y = p[1] - pad.offsetTop;
+      dot.style.left = x + 'px'; dot.style.top = y + 'px';
+      bubble.style.left = clamp(x, 60, pad.offsetWidth - 60) + 'px'; bubble.style.top = (y - 96) + 'px';
+    };
+    const fxState = { back: [0, 0, null], fwd: [0, 0, null] };
+    padGestures(pad, {
+      zone: o.zone || THIRDS,
+      start(p) { f0 = speedToFrac(speed); place(p); },
+      move(dx, dy, p) { place(p); pad.classList.add('touching'); setSpeed(fracToSpeed(snapF(clamp(f0 + dx / 340, 0, 1)))); },
+      end() { pad.classList.remove('touching'); },
+      skip(zone) {
+        const n = zone === 'back' ? SK.back : SK.fwd;
+        t = clamp(t + (zone === 'back' ? -n : n), 0, DUR - 1);
+        const st = fxState[zone], now = Date.now();
+        st[0] = now - st[1] < 900 ? st[0] + n : n; st[1] = now;
+        const fx = pad.querySelector('.skip-fx.' + zone);
+        fx.querySelector('b').textContent = st[0] + ' s';
+        fx.classList.remove('on'); void fx.offsetWidth; fx.classList.add('on');
+        clearTimeout(st[2]); st[2] = setTimeout(() => fx.classList.remove('on'), 800);
+      },
+    });
+    R.extra.push(() => {
+      const at = f => `calc(var(--tw) / 2 + (100% - var(--tw)) * ${f})`;
+      pad.querySelector('.ms-thumb').style.left = at(speedToFrac(speed));
+      pad.querySelector('.ms-one').style.left = at(S.oneX);
+      pad.querySelector('.ms-lbls .one-l').style.left = at(S.oneX);
+    });
+    return pad;
+  }
+
+  const V = [
+    {
+      name: 'Thumb pad',
+      desc: 'The trackpad with the mini slider on top and small skip labels along the bottom edge. The button in the corner shrinks the video back out of movie mode.',
+      how: ['Slide to change speed. Tap to pause.', 'Double-tap the left or right third to skip back or ahead. Keep tapping to skip more.', 'Double-tap the middle for 1×.', 'Tap ⤡ to leave movie mode. Skip amounts are in Settings there.'],
+      build(c) {
+        thumbPad(c, { bottom: `<div class="zone-row"><span class="zs">‹ <span data-skipb></span>s</span><span>Thumb pad</span><span class="zs"><span data-skipf></span>s ›</span></div>` });
+      }
+    },
+  ];
+
+  // ── Settings sheet (hairline style) ──
+  const sheetWrap = document.createElement('div');
+  sheetWrap.innerHTML = `<div class="sheet-scrim"></div>
+    <div class="sheet" role="dialog" aria-label="Settings">
+      <div class="sh-head"><b>Settings</b><button class="sh-done">Done</button></div>
+      <div class="sh-row"><span>Skip back</span><div class="sh-seg" data-k="back">${[5, 10, 15, 30].map(n => `<button data-n="${n}">${n}s</button>`).join('')}</div></div>
+      <div class="sh-row"><span>Skip forward</span><div class="sh-seg" data-k="fwd">${[5, 10, 15, 30].map(n => `<button data-n="${n}">${n}s</button>`).join('')}</div></div>
+      <div class="sh-row"><span>Snap to 1×</span><label class="sh-tog"><input type="checkbox" id="shSnap" checked><i></i></label></div>
+    </div>`;
+  scr.appendChild(sheetWrap);
+  const syncSheet = () => sheetWrap.querySelectorAll('.sh-seg').forEach(seg => seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.n === SK[seg.dataset.k])));
+  function openSheet() { syncSheet(); scr.classList.add('sheet-open'); }
+  const closeSheet = () => scr.classList.remove('sheet-open');
+  sheetWrap.querySelector('.sh-done').addEventListener('click', closeSheet);
+  sheetWrap.querySelector('.sheet-scrim').addEventListener('click', closeSheet);
+  sheetWrap.querySelectorAll('.sh-seg').forEach(seg => seg.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    SK[seg.dataset.k] = +b.dataset.n; syncSheet(); render();
+  }));
+  sheetWrap.querySelector('#shSnap').addEventListener('change', e => { S.snap = e.target.checked; });
+
+  const renderSkip = () => {
+    ctl.querySelectorAll('[data-skipb]').forEach(el => { el.textContent = SK.back; });
+    ctl.querySelectorAll('[data-skipf]').forEach(el => { el.textContent = SK.fwd; });
+  };
+  function tickTime() { ctl.querySelectorAll('[data-time]').forEach(el => { el.textContent = fmtTime(t) + ' / ' + fmtTime(DUR); }); requestAnimationFrame(tickTime); }
+  requestAnimationFrame(tickTime);
+
+  // ── Fit the phone ──
+  const fit = $('fit'), phone = $('phone'), phoneCol = $('phoneCol');
+  let W = 390, H = 844;
+  function doFit() { scr.style.transform = `scale(${fit.clientWidth / W})`; }
+  new ResizeObserver(doFit).observe(fit);
+
+  // ── Choose an option ──
+  const optsEl = document.createElement('div');
+  optsEl.innerHTML = V.map((v, i) => `<button class="opt" data-i="${i}"><b>${i + 1}</b>${v.name}</button>`).join('');
+  let cur = 0;
+  function choose(i) {
+    cur = i;
+    const v = V[i];
+    optsEl.querySelectorAll('.opt').forEach(b => b.setAttribute('aria-pressed', +b.dataset.i === i));
+    $('vName').textContent = v.name;
+    $('vDesc').textContent = v.desc;
+    $('vHow').innerHTML = v.how.map(h => `<li>${h}</li>`).join('');
+    const land = !!v.land;
+    [W, H] = land ? [844, 390] : [390, 844];
+    phone.classList.toggle('land', land); scr.classList.toggle('land', land);
+    phoneCol.style.setProperty('--pw', land ? '680px' : '330px');
+    fit.style.aspectRatio = `${W} / ${H}`;
+    scr.style.width = W + 'px'; scr.style.height = H + 'px';
+    const [x, y, w, h] = v.video || [0, 110, 390, 219];
+    Object.assign(video.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
+    const z = land ? ZONE_LAND : ZONE_PORTRAIT;
+    zone.style.background = z.bg;
+    zone.innerHTML = land ? '' : `<span style="left:${z.label[0]}px;top:${z.label[1]}px">thumb zone</span>`;
+    R = { sliders: [], extra: [] };
+    ctl.innerHTML = '';
+    v.build(ctl);
+    render(); doFit();
+  }
+  optsEl.addEventListener('click', e => { const b = e.target.closest('.opt'); if (b) choose(+b.dataset.i); });
+  choose(0);
+
+  // ── Movie mode on/off: the video glides between the page and the movie position ──
+  function setMovie(on) {
+    scr.classList.toggle('movie', on);
+    const [x, y, w, h] = on ? V[0].video || [0, 110, 390, 219] : [0, 47, 390, 219];
+    Object.assign(video.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
+  }
+  $('goMovie').addEventListener('click', () => setMovie(true));
+  $('goSettings').addEventListener('click', () => openSheet());
+  setMovie(true);
+
+  // ── Fake video ──
+  const cv = $('cv'), ctx = cv.getContext('2d');
+  function drawScene(W, H, t) {
+    const u = W / 640;
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#22405f'); g.addColorStop(.58, '#e59f68'); g.addColorStop(1, '#f2c88c');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = 'rgba(255,234,186,.92)'; ctx.beginPath(); ctx.arc(W * .72, H * .47, H * .085, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.35)';
+    for (let i = 0; i < 4; i++) { const x = ((i * 190 - t * 6) % 760 + 760) % 760 - 60; ctx.beginPath(); ctx.ellipse(x * u, (60 + i * 22) * u, 44 * u, 9 * u, 0, 0, Math.PI * 2); ctx.fill(); }
+    for (const [base, col, spd, freq, amp] of [[.60, '#86607a', 10, .018, .07], [.71, '#55415f', 28, .012, .08], [.82, '#2c2639', 70, .008, .06]]) {
+      ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(0, H);
+      for (let i = 0; i <= 80; i++) { const X = i / 80 * 640 + t * spd; ctx.lineTo(i / 80 * W, H * base - (Math.sin(X * freq) * .6 + Math.sin(X * freq * 2.3 + 1) * .4) * H * amp); }
+      ctx.lineTo(W, H); ctx.fill();
+    }
+    ctx.fillStyle = '#1b1924'; ctx.fillRect(0, H * .88, W, H * .12);
+    ctx.fillStyle = '#f2c88c';
+    const off = ((t * 140) % 104) * u;
+    for (let x = -off; x < W; x += 104 * u) ctx.fillRect(x, H * .935, 52 * u, H * .012);
+  }
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let last = performance.now();
+  (function loop(now) {
+    const dt = Math.min(.1, (now - last) / 1000); last = now;
+    if (playing && !still) t = (t + dt * speed) % DUR;
+    drawScene(cv.width, cv.height, t);
+    requestAnimationFrame(loop);
+  })(last);
+})();
+</script>
