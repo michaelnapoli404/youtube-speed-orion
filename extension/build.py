@@ -11,7 +11,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 SRC, DIST = HERE / 'src', HERE / 'dist'
-VERSION = '2.0.0'
+VERSION = '2.0.1'
 NAME = 'YouTube Speed Control'
 DESC = 'Speed bar, movie mode and thumb pad for YouTube. S / D keys on desktop.'
 SIZES = (16, 32, 48, 128)

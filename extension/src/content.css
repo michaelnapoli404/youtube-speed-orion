@@ -94,8 +94,9 @@ html[dark] .yts, html[darker-dark-theme] .yts, html.yts-movie .yts {
 .yts-row { display: flex; align-items: center; justify-content: space-between; gap: calc(12 * var(--t)); min-height: calc(38 * var(--t)); padding: calc(8 * var(--t)) 0; }
 .yts-row + .yts-row { border-top: 1px solid var(--divider); }
 .yts-row-stack { flex-direction: column; align-items: stretch; gap: calc(8 * var(--t)); }
+.yts-row-stack .yts-name { min-width: 0; overflow: hidden; }
 .yts-name { font-weight: 500; }
-.yts-sub { display: block; font-size: .82em; font-weight: 400; color: var(--fg-dim); margin-top: calc(2 * var(--t)); }
+.yts-sub { display: block; font-size: .82em; font-weight: 400; color: var(--fg-dim); margin-top: calc(2 * var(--t)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .yts-ctl { display: flex; align-items: center; gap: calc(8 * var(--t)); flex: none; }
 .yts-max {
   width: calc(56 * var(--t)); padding: calc(5 * var(--t)) calc(8 * var(--t)); border-radius: calc(8 * var(--t));
@@ -140,16 +141,29 @@ html.yts-hide-recs ytm-reel-shelf-renderer,
 html.yts-hide-recs ytm-video-with-context-renderer,
 html.yts-hide-recs ytm-compact-video-renderer { display: none !important; }
 
-/* ── Movie mode ─────────────────────────────────────────────────────────── */
-html.yts-movie, html.yts-movie body { overflow: hidden !important; }
-#yts-backdrop { position: fixed; inset: 0; background: #000; z-index: 2147482990; opacity: 0; pointer-events: none; transition: opacity .35s ease; }
-html.yts-movie #yts-backdrop { opacity: 1; pointer-events: auto; }
-html.yts-movie [data-yts-player] {
-  position: fixed !important; left: 0 !important; top: 0 !important; right: auto !important; bottom: auto !important;
-  width: 100vw !important; height: 100vh !important; max-width: none !important; max-height: none !important;
-  margin: 0 !important; z-index: 2147482995 !important; background: #000 !important; border-radius: 0 !important; transform: none !important;
+/* ── Movie mode ─────────────────────────────────────────────────────────
+   The player is pinned over the window. Everything else on the page is hidden
+   (not covered), so nothing can end up on top of the video. */
+html.yts-movie, html.yts-movie body { background: #000 !important; overflow: hidden !important; }
+html.yts-movie body *:not([data-yts-player]):not([data-yts-player] *):not([id^="yts-"]):not([id^="yts-"] *) { visibility: hidden !important; }
+html.yts-movie [data-yts-anc] {
+  transform: none !important; filter: none !important; backdrop-filter: none !important; perspective: none !important;
+  contain: none !important; will-change: auto !important; z-index: auto !important;
 }
-html.yts-movie [data-yts-player] video { left: 0 !important; top: 0 !important; width: 100% !important; height: 100% !important; object-fit: contain !important; }
+html.yts-movie [data-yts-player] {
+  visibility: visible !important;
+  position: fixed !important; left: 0 !important; top: 0 !important; right: auto !important; bottom: auto !important;
+  width: 100vw !important; height: 100vh !important; max-width: none !important; max-height: none !important; min-height: 0 !important;
+  margin: 0 !important; padding: 0 !important; z-index: 2147482995 !important; background: #000 !important;
+  border-radius: 0 !important; transform: none !important; overflow: hidden !important;
+}
+html.yts-movie [data-yts-player] .html5-video-container {
+  position: absolute !important; left: 0 !important; top: 0 !important; width: 100% !important; height: 100% !important; transform: none !important;
+}
+html.yts-movie [data-yts-player] video {
+  position: absolute !important; left: 0 !important; top: 0 !important; width: 100% !important; height: 100% !important;
+  object-fit: contain !important; transform: none !important; background: #000 !important;
+}
 html.yts-movie.yts-is-mob [data-yts-player] { top: calc(env(safe-area-inset-top, 0px) + 2vh) !important; height: 56.25vw !important; }
 html.yts-movie #yts-root { display: none !important; }
 
@@ -217,5 +231,5 @@ html.yts-movie #yts-pad { display: flex; }
 
 @media (prefers-reduced-motion: reduce) {
   .yts-sheet { animation: none; }
-  #yts-backdrop, .yts-toggle-thumb, .yts-toggle-track { transition: none; }
+  .yts-toggle-thumb, .yts-toggle-track { transition: none; }
 }

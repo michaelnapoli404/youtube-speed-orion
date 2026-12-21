@@ -36,7 +36,25 @@
   const fmtTime = x => { x = Math.max(0, Math.floor(x || 0)); return Math.floor(x / 60) + ':' + String(x % 60).padStart(2, '0'); };
   const thumbPos = (f, w = '--yts-thumbw') => `calc(var(${w}) / 2 + (100% - var(${w})) * ${f})`;
   const PLAY = '▶︎', PAUSE = '⏸︎';
-  function el(html) { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; }
+  // Builds DOM from our own markup without innerHTML (YouTube enforces Trusted Types, which blocks innerHTML).
+  const VOID = new Set(['input', 'br', 'img', 'hr']);
+  function el(html) {
+    const frag = document.createDocumentFragment(), stack = [frag];
+    const re = /<\/?([a-zA-Z][a-zA-Z0-9-]*)((?:\s+[a-zA-Z:-]+(?:="[^"]*")?)*)\s*\/?>|([^<]+)/g;
+    let m;
+    while ((m = re.exec(html))) {
+      const top = stack[stack.length - 1];
+      if (m[3] !== undefined) { if (/\S/.test(m[3])) top.append(m[3].replace(/\s+/g, ' ')); continue; }
+      if (m[0][1] === '/') { if (stack.length > 1) stack.pop(); continue; }
+      const node = document.createElement(m[1]);
+      const ar = /([a-zA-Z:-]+)(?:="([^"]*)")?/g;
+      let a;
+      while ((a = ar.exec(m[2]))) node.setAttribute(a[1], a[2] === undefined ? '' : a[2]);
+      top.append(node);
+      if (!VOID.has(m[1].toLowerCase())) stack.push(node);
+    }
+    return frag.firstElementChild;
+  }
 
   // ── Storage (works with chrome.* callbacks and browser.* promises) ────────
   function storageGet(area, defs) {
@@ -63,17 +81,27 @@
     const v = getVideo();
     return document.querySelector('#movie_player') || (v && v.closest('.html5-video-player')) || (v && v.parentElement);
   };
-  function applySpeed() {
+  // While you drag, only the number moves; the video's speed is set once you pause or let go.
+  // Changing playbackRate on every mouse move makes YouTube stutter.
+  let holdUntil = 0, applyT = null;
+  function applySpeed(force) {
+    if (!force && Date.now() < holdUntil) return;
     const v = getVideo();
     if (!v) return;
     const rate = clamp(speed, 0.0625, 16);          // browsers only allow 0.0625–16
     if (Math.abs(v.playbackRate - rate) > 0.001) { try { v.playbackRate = rate; } catch (e) {} }
     if (MOBILE) { v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', ''); }
   }
-  function setSpeed(sp) {
+  function setSpeed(sp, live) {
     speed = clamp(Math.round(sp * 100) / 100, 0, S.maxSpeed);
-    applySpeed(); render(); rememberSpeed();
+    if (live) {
+      holdUntil = Date.now() + 1000;
+      clearTimeout(applyT);
+      applyT = setTimeout(() => { holdUntil = 0; applySpeed(true); }, 150);
+    } else { holdUntil = 0; clearTimeout(applyT); applySpeed(true); }
+    render(); rememberSpeed();
   }
+  const finishDrag = () => { clearTimeout(applyT); holdUntil = 0; applySpeed(true); };
   function togglePlay() {
     const v = getVideo(); if (!v) return;
     if (v.paused) { const p = v.play(); if (p && p.catch) p.catch(() => {}); } else v.pause();
@@ -134,7 +162,6 @@
   const setBtn = q('.yts-set'), fsBtn = q('.yts-fs'), slider = q('.yts-slider'), mid = q('.yts-mid');
 
   // Desktop movie-mode extras; iPhone thumb pad
-  const backdrop = el('<div id="yts-backdrop"></div>');
   const badge = el('<div id="yts-badge"><span class="yts-badge-sp"></span><button type="button" class="yts-badge-x" aria-label="Hide speed">✕</button></div>');
   const exitBtn = el('<button type="button" id="yts-exit" aria-label="Exit movie mode">⤡</button>');
   const hint = el('<div id="yts-hint"></div>');
@@ -179,7 +206,7 @@
     root.querySelectorAll('.yts-seg[data-k]').forEach(sg => sg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', Math.abs(+b.dataset.n - S[sg.dataset.k]) < 1e-6)));
     root.querySelectorAll('.yts-fsmode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.fs === S.fsMode));
     const sub = q('.yts-fs-sub');
-    if (sub) sub.textContent = S.fsMode === 'movie' ? 'Video fills the screen; the thumb pad controls speed.' : 'iPhone’s own player. No speed controls there, but you can switch apps.';
+    if (sub) sub.textContent = S.fsMode === 'movie' ? 'Fills the screen, thumb pad below.' : 'iPhone’s own player; you can switch apps.';
     root.querySelectorAll('.yts-key').forEach(b => { if (b !== recording) b.textContent = S[b.dataset.k]; });
   }
 
@@ -189,10 +216,10 @@
     let val = parseInt(slider.value, 10);
     const oneXVal = Math.round(S.oneXPos * 1000);
     if (S.snapToOne && Math.abs(val - oneXVal) <= SNAP_ZONE) { val = oneXVal; slider.value = String(oneXVal); }
-    setSpeed(sliderToSpeed(val));
+    setSpeed(sliderToSpeed(val), true);
   });
-  slider.addEventListener('change', () => { sliderDragging = false; render(); });
-  ['pointerup', 'touchend'].forEach(ev => slider.addEventListener(ev, () => { sliderDragging = false; }));
+  slider.addEventListener('change', () => { sliderDragging = false; finishDrag(); render(); });
+  ['pointerup', 'touchend'].forEach(ev => slider.addEventListener(ev, () => { sliderDragging = false; finishDrag(); }));
   playBtn.addEventListener('click', togglePlay);
   // Double-tap the speed number: back to 1x
   let lastLabelTap = 0;
@@ -274,7 +301,12 @@
     movie = on;
     const player = getPlayer();
     document.querySelectorAll('[data-yts-player]').forEach(p => p.removeAttribute('data-yts-player'));
-    if (on && player) player.setAttribute('data-yts-player', '');
+    document.querySelectorAll('[data-yts-anc]').forEach(p => p.removeAttribute('data-yts-anc'));
+    if (on && player) {
+      player.setAttribute('data-yts-player', '');
+      // Ancestors with transforms or stacking contexts would trap the fixed-position player; neutralise them
+      for (let a = player.parentElement; a && a !== document.body; a = a.parentElement) a.setAttribute('data-yts-anc', '');
+    }
     document.documentElement.classList.toggle('yts-movie', on);
     openSheet(false);
     if (on) {
@@ -337,7 +369,7 @@
       const r = ms.getBoundingClientRect(), tw = pq('.yts-pad-thumb').getBoundingClientRect().width;
       let f = clamp((e.clientX - r.left - tw / 2) / (r.width - tw), 0, 1);
       if (S.snapToOne && Math.abs(f - S.oneXPos) < 0.03) f = S.oneXPos;
-      setSpeed(sliderToSpeed(f * 1000));
+      setSpeed(sliderToSpeed(f * 1000), true);
     };
     const doSkip = zone => {
       const n = zone === 'back' ? S.skipBack : S.skipFwd;
@@ -365,11 +397,11 @@
       place(p); pad.classList.add('touching');
       let f = clamp(f0 + dx / (pad.offsetWidth * 0.93), 0, 1);
       if (S.snapToOne && Math.abs(f - S.oneXPos) < 0.04) f = S.oneXPos;
-      setSpeed(sliderToSpeed(f * 1000));
+      setSpeed(sliderToSpeed(f * 1000), true);
     });
     pad.addEventListener('pointerup', () => {
       if (!down) return;
-      if (knob) { knob = false; pad.classList.remove('grabbing'); down = null; return; }
+      if (knob) { knob = false; pad.classList.remove('grabbing'); down = null; finishDrag(); return; }
       if (!moved) {
         const w = pad.offsetWidth, x = down[0];
         const zone = x < w / 3 ? 'back' : x > w * 2 / 3 ? 'fwd' : 'reset';
@@ -380,6 +412,7 @@
           if (side) { doSkip(zone); lastZone = zone; streakUntil = now + 700; } else setSpeed(1);
         } else { lastTap = now; lastZone = null; tapTimer = setTimeout(() => { togglePlay(); render(); }, 300); }
       }
+      if (moved) finishDrag();
       pad.classList.remove('touching'); down = null;
     });
     pad.addEventListener('pointercancel', () => { knob = false; pad.classList.remove('touching', 'grabbing'); down = null; });
@@ -392,7 +425,7 @@
   let barObserver = null;
   function mount() {
     if (root.isConnected) return;
-    document.body.append(root, backdrop, badge, exitBtn, hint);
+    document.body.append(root, badge, exitBtn, hint);
     if (MOBILE) document.body.append(pad);
     document.documentElement.classList.add('yts-on', MOBILE ? 'yts-is-mob' : 'yts-is-desk');
     barObserver = new ResizeObserver(() => requestAnimationFrame(() => document.documentElement.style.setProperty('--yts-bar-h', bar.offsetHeight + 'px')));
@@ -402,7 +435,7 @@
   function unmount() {
     if (!root.isConnected) return;
     if (movie) setMovie(false);
-    [root, backdrop, badge, exitBtn, hint, pad].forEach(n => n.remove());
+    [root, badge, exitBtn, hint, pad].forEach(n => n.remove());
     document.documentElement.classList.remove('yts-on', 'yts-is-mob', 'yts-is-desk');
     if (barObserver) barObserver.disconnect();
   }
