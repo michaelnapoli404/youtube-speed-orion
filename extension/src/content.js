@@ -13,7 +13,7 @@
 
   const DEFAULTS = {
     maxSpeed: 10, oneXPos: 0.2, snapToOne: true,
-    fsMode: 'movie', skipBack: 10, skipFwd: 10,
+    fsMode: 'movie', skipBack: 10, skipFwd: 10, dragMode: 'smooth',
     keySlow: 'S', keyFast: 'D', keyStep: 0.1,
     hideRecs: true,
   };
@@ -81,36 +81,55 @@
     const v = getVideo();
     return document.querySelector('#movie_player') || (v && v.closest('.html5-video-player')) || (v && v.parentElement);
   };
-  // Changing playbackRate on every mouse move makes YouTube stutter, so drags are throttled (see setSpeed).
-  let holdUntil = 0, applyT = null, lastLiveApply = 0;
-  const LIVE_EVERY = 50;    // ms between speed changes while dragging
+  // How often the video's speed may change while you drag.
+  // Chrome: every 50 ms, so it feels fully live.
+  // iPhone / Safari / Orion (WebKit): every speed change freezes the video for ~0.1–0.3 s
+  // (WebKit bug 163433, no workaround), so changing it 20x a second keeps the video frozen.
+  // There we change it when your thumb rests for a moment, and while you keep sliding
+  // at most every 0.6 s (only if the speed is noticeably off), plus once when you let go.
+  const UA = navigator.userAgent;
+  const WEBKIT_PAUSES = typeof window.GestureEvent !== 'undefined' || /iPhone|iPad|iPod/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+    || (/AppleWebKit/.test(UA) && !/Chrome|Chromium|CriOS|Edg|Android/.test(UA));
+  // iPhone setting "Speed while dragging": [ms between mid-drag changes, smallest change worth a freeze]
+  const DRAG_MODES = { smooth: [1000, 0.5], balanced: [600, 0.25], live: [300, 0] };
+  const dragTiming = () => WEBKIT_PAUSES ? (DRAG_MODES[S.dragMode] || DRAG_MODES.smooth) : [50, 0];
+  const REST_MS = 250;                           // thumb still this long (WebKit) → apply now (slow nudges come ~150 ms apart)
+  let holdUntil = 0, applyT = null, lastLiveApply = 0, zeroPaused = false;
   function applySpeed(force) {
     if (!force && Date.now() < holdUntil) return;
     const v = getVideo();
     if (!v) return;
+    if (speed < 0.05 && !v.paused) { v.pause(); zeroPaused = true; }
     const rate = clamp(speed, 0.0625, 16);          // browsers only allow 0.0625–16
     if (Math.abs(v.playbackRate - rate) > 0.001) { try { v.playbackRate = rate; } catch (e) {} }
     if (MOBILE) { v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', ''); }
   }
   // Speed at 0x pauses the video; moving back up plays it again (only if 0x was what paused it)
-  let zeroPaused = false;
   function setSpeed(sp, live) {
     speed = clamp(Math.round(sp * 100) / 100, 0, S.maxSpeed);
     const v = getVideo();
     if (speed < 0.05) { if (v && !v.paused) { v.pause(); zeroPaused = true; } }
-    else if (zeroPaused) { zeroPaused = false; if (v && v.paused) { const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); } }
+    else if (zeroPaused && !live) resumeFromZero();   // while dragging, it resumes when the thumb rests or lets go
     if (live) {
-      // While dragging: change the video's speed right away, then at most every 100 ms,
-      // plus once more right after the last move. Live, but not on every pixel (that stutters).
-      holdUntil = Date.now() + 1000;
       const now = Date.now();
-      if (now - lastLiveApply >= LIVE_EVERY) { lastLiveApply = now; applySpeed(true); }
+      holdUntil = now + 1500;                     // keep the background loop from applying mid-drag
+      const cur = v ? v.playbackRate : speed, target = clamp(speed, 0.0625, 16), [every, minStep] = dragTiming();
+      if (now - lastLiveApply >= every && Math.abs(cur - target) >= minStep) { lastLiveApply = now; applyLive(); }
+      // When the thumb stops moving (or after the last mouse move), apply the exact speed
       clearTimeout(applyT);
-      applyT = setTimeout(() => { holdUntil = 0; lastLiveApply = Date.now(); applySpeed(true); }, LIVE_EVERY);
+      applyT = setTimeout(() => { lastLiveApply = Date.now(); applyLive(); }, WEBKIT_PAUSES ? REST_MS : 50);
     } else { holdUntil = 0; clearTimeout(applyT); applySpeed(true); }
     render(); rememberSpeed();
   }
-  const finishDrag = () => { clearTimeout(applyT); holdUntil = 0; applySpeed(true); };
+  // Leaving 0x: set the new speed while still paused (no freeze on iPhone), then play
+  function resumeFromZero() {
+    zeroPaused = false;
+    const v = getVideo();
+    lastLiveApply = Date.now(); applySpeed(true);
+    if (v && v.paused) { const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); }
+  }
+  const applyLive = () => { if (zeroPaused && speed >= 0.05) resumeFromZero(); else applySpeed(true); };
+  const finishDrag = () => { clearTimeout(applyT); holdUntil = 0; applyLive(); };
   function togglePlay() {
     const v = getVideo(); if (!v) return;
     zeroPaused = false;
@@ -140,6 +159,8 @@
           <div class="yts-seg yts-fsmode"><button type="button" data-fs="movie">Movie mode</button><button type="button" data-fs="native">iPhone player</button></div></div>
         ${row('Skip back', seg('yts-skip', 'skipBack', SKIPS))}
         ${row('Skip forward', seg('yts-skip', 'skipFwd', SKIPS))}
+        <div class="yts-row yts-row-stack"><span class="yts-name">Speed while dragging<span class="yts-sub yts-drag-sub"></span></span>
+          <div class="yts-seg yts-dragmode"><button type="button" data-dm="smooth">Smooth</button><button type="button" data-dm="balanced">Balanced</button><button type="button" data-dm="live">Live</button></div></div>
       </div></div>` : `<div class="yts-group"><h4>Keyboard</h4><div class="yts-card">
         ${row('Slow-down key', '<button type="button" class="yts-key" data-k="keySlow"></button>')}
         ${row('Speed-up key', '<button type="button" class="yts-key" data-k="keyFast"></button>')}
@@ -223,6 +244,9 @@
     q('.yts-recs').checked = S.hideRecs;
     root.querySelectorAll('.yts-seg[data-k]').forEach(sg => sg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', Math.abs(+b.dataset.n - S[sg.dataset.k]) < 1e-6)));
     root.querySelectorAll('.yts-fsmode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.fs === S.fsMode));
+    root.querySelectorAll('.yts-dragmode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.dm === S.dragMode));
+    const dsub = q('.yts-drag-sub');
+    if (dsub) dsub.textContent = { smooth: 'Fewest pauses; catches up when your thumb rests.', balanced: 'Some catching up while you slide.', live: 'Follows your thumb; iPhone pauses the video more.' }[S.dragMode] || '';
     const sub = q('.yts-fs-sub');
     if (sub) sub.textContent = S.fsMode === 'movie' ? 'Fills the screen, thumb pad below.' : 'iPhone’s own player; you can switch apps.';
     root.querySelectorAll('.yts-key').forEach(b => { if (b !== recording) b.textContent = S[b.dataset.k]; });
@@ -275,6 +299,7 @@
     S[sg.dataset.k] = +b.dataset.n; applySettings();
   }));
   root.querySelectorAll('.yts-fsmode button').forEach(b => b.addEventListener('click', () => { S.fsMode = b.dataset.fs; applySettings(); }));
+  root.querySelectorAll('.yts-dragmode button').forEach(b => b.addEventListener('click', () => { S.dragMode = b.dataset.dm; applySettings(); }));
   (function oneXDrag() {
     const box = q('.yts-onex');
     let drag = false;
@@ -438,7 +463,7 @@
       if (!down) return;
       if (knob) { knobTo(e); return; }
       const p = local(e), dx = p[0] - down[0], dy = p[1] - down[1];
-      if (!moved && Math.hypot(dx, dy) > 6) moved = true;
+      if (!moved && Math.hypot(dx, dy) > 6) { moved = true; clearTimeout(tapTimer); lastTap = 0; }
       if (!moved) return;
       place(p); pad.classList.add('touching');
       let f = clamp(f0 + dx / Math.max(1, travel), 0, 1);
@@ -486,18 +511,19 @@
     if (barObserver) barObserver.disconnect();
   }
   function tick() {
-    if (isWatch() && document.body) { mount(); applySpeed(); }
+    if (isWatch() && document.body) mount();
     else unmount();
     applyRecs();
   }
 
   // Keep the play button, pad time and speed in step with the video
-  let lastSrc = '';
+  let lastSrc = '', lastBgApply = 0;
   setInterval(() => {
     tick();
     if (!root.isConnected) return;
     const v = getVideo();
     if (v && v.currentSrc !== lastSrc) { lastSrc = v.currentSrc; applySpeed(); }
+    else if (Date.now() - lastBgApply > 2000) { lastBgApply = Date.now(); applySpeed(); }
     render();
   }, 500);
   document.addEventListener('play', () => root.isConnected && render(), true);
