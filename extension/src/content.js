@@ -92,8 +92,13 @@
     if (Math.abs(v.playbackRate - rate) > 0.001) { try { v.playbackRate = rate; } catch (e) {} }
     if (MOBILE) { v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', ''); }
   }
+  // Speed at 0x pauses the video; moving back up plays it again (only if 0x was what paused it)
+  let zeroPaused = false;
   function setSpeed(sp, live) {
     speed = clamp(Math.round(sp * 100) / 100, 0, S.maxSpeed);
+    const v = getVideo();
+    if (speed < 0.05) { if (v && !v.paused) { v.pause(); zeroPaused = true; } }
+    else if (zeroPaused) { zeroPaused = false; if (v && v.paused) { const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); } }
     if (live) {
       holdUntil = Date.now() + 1000;
       clearTimeout(applyT);
@@ -104,7 +109,8 @@
   const finishDrag = () => { clearTimeout(applyT); holdUntil = 0; applySpeed(true); };
   function togglePlay() {
     const v = getVideo(); if (!v) return;
-    if (v.paused) { const p = v.play(); if (p && p.catch) p.catch(() => {}); } else v.pause();
+    zeroPaused = false;
+    if (v.paused) { if (speed < 0.05) setSpeed(1); const p = v.play(); if (p && p.catch) p.catch(() => {}); } else v.pause();
   }
   function skip(sec) {
     const v = getVideo(); if (!v) return;
@@ -172,12 +178,20 @@
         <div class="yts-pad-lbls"><span class="z">0x</span><span class="o">1x</span><span class="m"></span></div>
       </div>
       <button type="button" class="yts-pad-shrink" aria-label="Make the video smaller">⤡</button>
-      <span class="yts-pad-rd"></span><span class="yts-pad-time"></span><span class="yts-pad-paused">Paused</span>
+      <span class="yts-pad-rd"></span>
       <div class="yts-pad-fx back"><span>«</span><b></b></div><div class="yts-pad-fx fwd"><span>»</span><b></b></div>
       <div class="yts-pad-zones"><span class="zs">‹ <i class="sb"></i>s</span><span>Thumb pad</span><span class="zs"><i class="sf"></i>s ›</span></div>
-      <div class="yts-pad-line"></div><div class="yts-pad-dot"></div><div class="yts-pad-bubble"></div>
+      <div class="yts-pad-line"></div><div class="yts-pad-dot"></div>
     </div>`);
   const pq = s => pad.querySelector(s);
+  const strip = el(`
+    <div id="yts-strip">
+      <button type="button" class="yts-strip-play" aria-label="Play or pause">${PAUSE}</button>
+      <span class="yts-strip-t yts-strip-cur">0:00</span>
+      <div class="yts-scrub"><div class="yts-scrub-tr"><i></i></div><div class="yts-scrub-kn"></div></div>
+      <span class="yts-strip-t yts-strip-dur">0:00</span>
+    </div>`);
+  const sq = s => strip.querySelector(s);
 
   // ── Render ───────────────────────────────────────────────────────────────
   let sliderDragging = false;
@@ -332,17 +346,44 @@
 
   // ── Thumb pad (iPhone movie mode) ────────────────────────────────────────
   let touchAt = null;
+  let scrubbing = false;
+  function renderStrip() {
+    const v = getVideo();
+    const dur = v && isFinite(v.duration) ? v.duration : 0, cur = v ? v.currentTime : 0;
+    sq('.yts-strip-play').textContent = v && !v.paused ? PAUSE : PLAY;
+    sq('.yts-strip-cur').textContent = fmtTime(cur);
+    sq('.yts-strip-dur').textContent = fmtTime(dur);
+    const f = dur ? clamp(cur / dur, 0, 1) * 100 : 0;
+    sq('.yts-scrub-tr i').style.width = f + '%';
+    sq('.yts-scrub-kn').style.left = f + '%';
+  }
+  sq('.yts-strip-play').addEventListener('click', () => { togglePlay(); setTimeout(render, 50); });
+  (function scrubDrag() {
+    const box = sq('.yts-scrub');
+    let lastSeek = 0;
+    const seek = (e, final) => {
+      const v = getVideo(); if (!v || !isFinite(v.duration)) return;
+      const r = box.getBoundingClientRect(), f = clamp((e.clientX - r.left) / r.width, 0, 0.999);
+      sq('.yts-scrub-tr i').style.width = f * 100 + '%'; sq('.yts-scrub-kn').style.left = f * 100 + '%';
+      sq('.yts-strip-cur').textContent = fmtTime(f * v.duration);
+      const now = Date.now();
+      if (final || now - lastSeek > 120) { lastSeek = now; v.currentTime = f * v.duration; }
+    };
+    box.addEventListener('pointerdown', e => { scrubbing = true; box.classList.add('drag'); box.setPointerCapture(e.pointerId); seek(e); e.preventDefault(); });
+    box.addEventListener('pointermove', e => { if (scrubbing) seek(e); });
+    const end = e => { if (!scrubbing) return; scrubbing = false; box.classList.remove('drag'); if (e && e.clientX !== undefined) seek(e, true); };
+    box.addEventListener('pointerup', end);
+    box.addEventListener('pointercancel', () => { scrubbing = false; box.classList.remove('drag'); });
+  })();
   function renderPad() {
     const v = getVideo();
+    if (!scrubbing) renderStrip();
     pq('.yts-pad-rd').textContent = fmt(speed);
-    pq('.yts-pad-bubble').textContent = fmt(speed);
     pq('.yts-pad-thumb').style.left = thumbPos(frac(speed), '--tw');
     pq('.yts-pad-one').style.left = thumbPos(S.oneXPos, '--tw');
     pq('.yts-pad-lbls .o').style.left = thumbPos(S.oneXPos, '--tw');
     pq('.yts-pad-lbls .m').textContent = S.maxSpeed + 'x';
-    pq('.yts-pad-paused').hidden = !(v && v.paused);
     pq('.sb').textContent = S.skipBack; pq('.sf').textContent = S.skipFwd;
-    pq('.yts-pad-time').textContent = v ? fmtTime(v.currentTime) + ' / ' + fmtTime(v.duration) : '';
     if (touchAt && pad.classList.contains('touching')) {
       // Dashed line from the slider handle down to the thumb
       const ms = pq('.yts-pad-ms').getBoundingClientRect(), pr = pad.getBoundingClientRect(), th = pq('.yts-pad-thumb').getBoundingClientRect();
@@ -355,15 +396,14 @@
     }
   }
   (function padGestures() {
-    const dot = pq('.yts-pad-dot'), bubble = pq('.yts-pad-bubble'), ms = pq('.yts-pad-ms');
-    let down = null, moved = false, f0 = 0, knob = false;
+    const dot = pq('.yts-pad-dot'), ms = pq('.yts-pad-ms');
+    let down = null, moved = false, f0 = 0, knob = false, travel = 1;
     let tapTimer = null, lastTap = 0, lastZone = null, streakUntil = 0;
     const fx = { back: [0, 0, null], fwd: [0, 0, null] };
     const local = e => { const r = pad.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
     const place = p => {
       touchAt = p;
       dot.style.left = p[0] + 'px'; dot.style.top = p[1] + 'px';
-      bubble.style.left = clamp(p[0], 60, pad.offsetWidth - 60) + 'px'; bubble.style.top = (p[1] - 96) + 'px';
     };
     const knobTo = e => {
       const r = ms.getBoundingClientRect(), tw = pq('.yts-pad-thumb').getBoundingClientRect().width;
@@ -387,6 +427,8 @@
       knob = !!e.target.closest('.yts-pad-top');
       if (knob) { pad.classList.add('grabbing'); knobTo(e); return; }
       f0 = frac(speed); place(down);
+      // The knob's travel in screen pixels, so one finger-pixel moves the knob one pixel
+      travel = ms.getBoundingClientRect().width - pq('.yts-pad-thumb').getBoundingClientRect().width;
     });
     pad.addEventListener('pointermove', e => {
       if (!down) return;
@@ -395,7 +437,7 @@
       if (!moved && Math.hypot(dx, dy) > 6) moved = true;
       if (!moved) return;
       place(p); pad.classList.add('touching');
-      let f = clamp(f0 + dx / (pad.offsetWidth * 0.93), 0, 1);
+      let f = clamp(f0 + dx / Math.max(1, travel), 0, 1);
       if (S.snapToOne && Math.abs(f - S.oneXPos) < 0.04) f = S.oneXPos;
       setSpeed(sliderToSpeed(f * 1000), true);
     });
@@ -426,7 +468,7 @@
   function mount() {
     if (root.isConnected) return;
     document.body.append(root, badge, exitBtn, hint);
-    if (MOBILE) document.body.append(pad);
+    if (MOBILE) document.body.append(pad, strip);
     document.documentElement.classList.add('yts-on', MOBILE ? 'yts-is-mob' : 'yts-is-desk');
     barObserver = new ResizeObserver(() => requestAnimationFrame(() => document.documentElement.style.setProperty('--yts-bar-h', bar.offsetHeight + 'px')));
     barObserver.observe(bar);
@@ -435,7 +477,7 @@
   function unmount() {
     if (!root.isConnected) return;
     if (movie) setMovie(false);
-    [root, badge, exitBtn, hint, pad].forEach(n => n.remove());
+    [root, badge, exitBtn, hint, pad, strip].forEach(n => n.remove());
     document.documentElement.classList.remove('yts-on', 'yts-is-mob', 'yts-is-desk');
     if (barObserver) barObserver.disconnect();
   }
